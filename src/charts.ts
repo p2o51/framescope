@@ -4,16 +4,31 @@ import type { HistBucket } from "./api";
 
 // Palette (kept in sync with styles.css)
 const C = {
-  grid: "rgba(148,163,184,0.15)",
-  axis: "#94a3b8",
-  avg: "#38bdf8",
-  p90: "#a78bfa",
-  p99: "#f472b6",
-  cpu: "#34d399",
-  temp: "#fbbf24",
-  bar: "#38bdf8",
-  barTail: "#f472b6",
+  grid: "rgba(255,255,255,0.05)",
+  axis: "#9aa2c4",
+  avg: "#c0c1ff",
+  p90: "#4edea3",
+  p99: "#ff8fa3",
+  cpu: "#4edea3",
+  temp: "#f5c46b",
+  bar: "#c0c1ff",
+  barTail: "#ff8fa3",
 };
+
+/** Vertical gradient fill (top → transparent) bound to a series colour. */
+function areaFill(hex: string): (u: uPlot) => CanvasGradient {
+  return (u: uPlot) => {
+    const { ctx } = u;
+    // uPlot calls the fill accessor once before bbox is populated ({}), so
+    // guard against undefined top/height to avoid a non-finite gradient.
+    const top = u.bbox.top || 0;
+    const height = u.bbox.height || ctx.canvas.height || 200;
+    const grad = ctx.createLinearGradient(0, top, 0, top + height);
+    grad.addColorStop(0, hex + "4d");
+    grad.addColorStop(1, hex + "00");
+    return grad;
+  };
+}
 
 function baseAxes(): uPlot.Axis[] {
   const font = "11px ui-monospace, SFMono-Regular, Menlo, monospace";
@@ -76,7 +91,7 @@ export class Charts {
       fpsEl,
       [
         {},
-        line("Avg", C.avg),
+        { ...line("Avg", C.avg), width: 2.5, fill: areaFill(C.avg) },
         line("P90", C.p90),
         line("1% Low", C.p99),
       ],
@@ -90,7 +105,7 @@ export class Charts {
       sysEl,
       [
         {},
-        line("CPU %", C.cpu, "cpu"),
+        { ...line("CPU %", C.cpu, "cpu"), fill: areaFill(C.cpu) },
         line("Temp °C", C.temp, "temp"),
       ],
       [
@@ -115,7 +130,7 @@ export class Charts {
           {
             label: "frames",
             stroke: C.bar,
-            fill: C.bar + "cc",
+            fill: areaFill(C.bar),
             paths: uPlot.paths.bars!({ size: [0.9, 100] }),
             points: { show: false },
           },

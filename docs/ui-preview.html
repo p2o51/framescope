@@ -2,36 +2,51 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>FrameScope — UI preview</title>
 <style>.uplot, .uplot *, .uplot *::before, .uplot *::after {box-sizing: border-box;}.uplot {font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans", sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";line-height: 1.5;width: min-content;}.u-title {text-align: center;font-size: 18px;font-weight: bold;}.u-wrap {position: relative;user-select: none;}.u-over, .u-under {position: absolute;}.u-under {overflow: hidden;}.uplot canvas {display: block;position: relative;width: 100%;height: 100%;}.u-axis {position: absolute;}.u-legend {font-size: 14px;margin: auto;text-align: center;}.u-inline {display: block;}.u-inline * {display: inline-block;}.u-inline tr {margin-right: 16px;}.u-legend th {font-weight: 600;}.u-legend th > * {vertical-align: middle;display: inline-block;}.u-legend .u-marker {width: 1em;height: 1em;margin-right: 4px;background-clip: padding-box !important;}.u-inline.u-live th::after {content: ":";vertical-align: middle;}.u-inline:not(.u-live) .u-value {display: none;}.u-series > * {padding: 4px;}.u-series th {cursor: pointer;}.u-legend .u-off > * {opacity: 0.3;}.u-select {background: rgba(0,0,0,0.07);position: absolute;pointer-events: none;}.u-cursor-x, .u-cursor-y {position: absolute;left: 0;top: 0;pointer-events: none;will-change: transform;}.u-hz .u-cursor-x, .u-vt .u-cursor-y {height: 100%;border-right: 1px dashed #607D8B;}.u-hz .u-cursor-y, .u-vt .u-cursor-x {width: 100%;border-bottom: 1px dashed #607D8B;}.u-cursor-pt {position: absolute;top: 0;left: 0;border-radius: 50%;border: 0 solid;pointer-events: none;will-change: transform;/*this has to be !important since we set inline "background" shorthand */background-clip: padding-box !important;}.u-axis.u-off, .u-select.u-off, .u-cursor-x.u-off, .u-cursor-y.u-off, .u-cursor-pt.u-off {display: none;}</style>
-<style>:root {
-  --bg: #0b0f17;
-  --bg-2: #111826;
-  --panel: #0f1522;
-  --card: #131b2b;
-  --border: #1f2b3e;
-  --text: #e6edf6;
-  --muted: #8494a8;
-  --accent: #38bdf8;
-  --accent-2: #a78bfa;
-  --pink: #f472b6;
-  --green: #34d399;
-  --amber: #fbbf24;
-  --danger: #f87171;
-  --radius: 10px;
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-  color-scheme: dark;
-}
+<style>/* ============================================================
+   FrameScope — Material-3 / Apple-glass dark theme
+   Palette adapted from an M3 "periwinkle" dark scheme.
+   San Francisco (system) for UI, mono for all data/numerals.
+   Restrained: glass + hairline borders + soft background glow,
+   minimal drop shadows.
+   ============================================================ */
 
-@media (prefers-color-scheme: light) {
-  :root {
-    --bg: #f4f6fb;
-    --bg-2: #ffffff;
-    --panel: #ffffff;
-    --card: #ffffff;
-    --border: #e2e8f0;
-    --text: #0f1b2d;
-    --muted: #5a6b82;
-    color-scheme: light;
-  }
+:root {
+  --bg: #0b1326;
+  --bg-2: #081020;
+  --surface: rgba(23, 31, 51, 0.55);
+  --surface-solid: #131b2e;
+  --surface-high: rgba(34, 42, 61, 0.6);
+  --inset: rgba(255, 255, 255, 0.04);
+
+  --border: rgba(255, 255, 255, 0.07);
+  --border-strong: rgba(255, 255, 255, 0.12);
+  --hairline: rgba(255, 255, 255, 0.06);
+
+  --text: #e7e9ff;
+  --muted: #9aa2c4;
+  --faint: #6c7597;
+
+  --primary: #c0c1ff;   /* periwinkle */
+  --primary-dim: #9092f2;
+  --mint: #4edea3;
+  --coral: #ff8fa3;
+  --amber: #f5c46b;
+
+  --good: #4edea3;
+  --warn: #f5c46b;
+  --jank: #ff8fa3;
+
+  --radius: 28px;
+  --radius-md: 20px;
+  --radius-sm: 14px;
+  --pill: 999px;
+
+  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", system-ui,
+    "Segoe UI", Roboto, sans-serif;
+  --font-mono: ui-monospace, "SF Mono", "JetBrains Mono", "Menlo", monospace;
+
+  color-scheme: dark;
+  font-family: var(--font-sans);
 }
 
 * { box-sizing: border-box; }
@@ -40,251 +55,444 @@ body {
   background: var(--bg);
   color: var(--text);
   font-size: 14px;
+  line-height: 1.4;
   overflow: hidden;
+  -webkit-font-smoothing: antialiased;
 }
-#app { display: flex; flex-direction: column; height: 100vh; }
-button { font-family: inherit; cursor: pointer; }
-h2, h3 { margin: 0; }
+#app { position: relative; z-index: 1; display: flex; flex-direction: column; height: 100vh; }
+button { font-family: inherit; cursor: pointer; color: inherit; }
+h1, h2, h3 { margin: 0; font-weight: 600; }
+::selection { background: rgba(192, 193, 255, 0.25); }
+
+.num { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+
+/* ---------- background glow field ---------- */
+.bg-field { position: fixed; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; }
+.blob { position: absolute; border-radius: 50%; filter: blur(90px); opacity: 0.5; }
+.blob-1 { width: 620px; height: 620px; top: -220px; left: -120px;
+  background: radial-gradient(circle, rgba(128, 131, 255, 0.55), transparent 70%); }
+.blob-2 { width: 560px; height: 560px; bottom: -240px; right: -100px;
+  background: radial-gradient(circle, rgba(78, 222, 163, 0.28), transparent 70%); }
+.blob-3 { width: 520px; height: 520px; top: 30%; right: 24%;
+  background: radial-gradient(circle, rgba(255, 143, 163, 0.20), transparent 70%); }
+
+/* ---------- glass primitive ---------- */
+.glass {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  backdrop-filter: blur(24px) saturate(140%);
+  -webkit-backdrop-filter: blur(24px) saturate(140%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+}
 
 /* ---------- top bar ---------- */
 .topbar {
-  display: flex; align-items: center; justify-content: space-between;
-  padding: 10px 16px;
-  background: var(--bg-2);
-  border-bottom: 1px solid var(--border);
   flex: 0 0 auto;
+  display: flex; align-items: center; justify-content: space-between;
+  margin: 14px 16px 0;
+  padding: 12px 18px;
+  border-radius: var(--radius);
 }
-.brand { display: flex; align-items: baseline; gap: 10px; }
-.brand-mark { color: var(--accent); font-size: 18px; }
-.brand-name { font-weight: 700; font-size: 16px; letter-spacing: .3px; }
-.brand-sub { color: var(--muted); font-size: 12px; }
-.device-picker { display: flex; align-items: center; gap: 8px; }
-.status-dot {
-  width: 10px; height: 10px; border-radius: 50%;
-  background: var(--muted); box-shadow: 0 0 0 3px transparent;
+.brand { display: flex; align-items: center; gap: 12px; }
+.brand-mark {
+  width: 42px; height: 42px; border-radius: 13px;
+  display: grid; place-items: center;
+  background: linear-gradient(150deg, rgba(192, 193, 255, 0.22), rgba(78, 222, 163, 0.12));
+  border: 1px solid var(--border-strong);
+  color: var(--primary);
 }
-.status-dot[data-state="on"] { background: var(--green); box-shadow: 0 0 0 3px rgba(52,211,153,.15); }
+.brand-mark svg { width: 22px; height: 22px; }
+.brand-text { display: flex; flex-direction: column; line-height: 1.15; }
+.brand-name { font-size: 17px; font-weight: 700; letter-spacing: -0.01em; }
+.brand-sub { font-size: 11px; color: var(--muted); }
+
+.topbar-right { display: flex; align-items: center; gap: 10px; }
+.conn-pill {
+  display: flex; align-items: center; gap: 7px;
+  padding: 7px 13px; border-radius: var(--pill);
+  background: rgba(255, 255, 255, 0.04); border: 1px solid var(--border);
+  font-size: 12px; color: var(--muted);
+}
+.status-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--faint); }
+.status-dot[data-state="on"] { background: var(--mint); box-shadow: 0 0 0 4px rgba(78, 222, 163, 0.14); }
+
+/* ---------- inputs ---------- */
+.select-wrap {
+  position: relative; display: flex; align-items: center;
+  background: rgba(0, 0, 0, 0.22);
+  border: 1px solid var(--border); border-radius: var(--pill);
+  padding: 0 12px; height: 40px;
+}
+.select-wrap.grow { flex: 1; min-width: 0; }
+.select-wrap:focus-within { border-color: rgba(192, 193, 255, 0.5); }
+.select-wrap .lead { color: var(--muted); display: grid; place-items: center; }
+.select-wrap .lead svg { width: 17px; height: 17px; }
+.select-wrap .chev { position: absolute; right: 12px; color: var(--muted); pointer-events: none; }
+.select-wrap .chev svg { width: 15px; height: 15px; }
+.select-wrap select {
+  appearance: none; -webkit-appearance: none;
+  background: transparent; border: 0; outline: none;
+  color: var(--text); font-family: inherit; font-size: 13px;
+  padding: 0 22px 0 9px; width: 100%; min-width: 0; height: 100%;
+}
+.select-wrap select:disabled { opacity: 0.5; }
+.device-field { min-width: 250px; }
+
+.icon-btn {
+  width: 40px; height: 40px; flex: 0 0 auto;
+  display: grid; place-items: center;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid var(--border); border-radius: 50%;
+  color: var(--muted); transition: color 0.15s, border-color 0.15s;
+}
+.icon-btn svg { width: 18px; height: 18px; }
+.icon-btn:hover { color: var(--text); border-color: var(--border-strong); }
+.chip-btn {
+  padding: 0 14px; height: 40px; white-space: nowrap;
+  background: rgba(192, 193, 255, 0.1); color: var(--primary);
+  border: 1px solid rgba(192, 193, 255, 0.2); border-radius: var(--pill);
+  font-size: 12px; font-weight: 500; transition: background 0.15s;
+}
+.chip-btn:hover { background: rgba(192, 193, 255, 0.18); }
 
 /* ---------- layout ---------- */
 .layout {
-  flex: 1 1 auto;
-  display: grid;
-  grid-template-columns: 260px minmax(0, 1fr) 280px;
-  gap: 12px;
-  padding: 12px;
-  min-height: 0;
+  flex: 1 1 auto; min-height: 0;
+  display: grid; grid-template-columns: 300px minmax(0, 1fr) 288px;
+  gap: 16px; padding: 16px;
 }
-.panel {
-  background: var(--panel);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  padding: 14px;
-  overflow-y: auto;
+.panel { padding: 20px; overflow-y: auto; }
+.panel-title {
+  font-size: 11px; font-weight: 600; letter-spacing: 0.14em;
+  text-transform: uppercase; color: var(--muted); margin-bottom: 16px;
 }
-.panel-title { font-size: 13px; text-transform: uppercase; letter-spacing: .6px; color: var(--muted); margin-bottom: 12px; }
 
 /* ---------- config ---------- */
-.field { display: block; margin-bottom: 14px; }
-.field > span { display: block; font-size: 12px; color: var(--muted); margin-bottom: 5px; }
-.row { display: flex; gap: 6px; }
-select, input[type="text"] {
-  width: 100%; padding: 7px 9px;
-  background: var(--card); color: var(--text);
-  border: 1px solid var(--border); border-radius: 8px;
-  font-size: 13px; min-width: 0;
+.field { margin-bottom: 18px; }
+.field-label {
+  display: block; font-size: 12px; color: var(--muted);
+  margin-bottom: 8px; font-weight: 500;
 }
-select:disabled { opacity: .55; }
-.ghost-btn, .icon-btn {
-  background: var(--card); color: var(--text);
-  border: 1px solid var(--border); border-radius: 8px;
-  padding: 7px 10px; font-size: 12px; white-space: nowrap;
-}
-.icon-btn { padding: 6px 9px; font-size: 15px; line-height: 1; }
-.ghost-btn:hover, .icon-btn:hover { border-color: var(--accent); }
+.row { display: flex; gap: 8px; }
 
-.metrics-toggles { border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; }
-.metrics-toggles legend { font-size: 12px; color: var(--muted); padding: 0 6px; }
-.check { display: flex; align-items: center; gap: 7px; font-size: 13px; margin: 4px 0; }
-.check input { accent-color: var(--accent); }
-
-.primary-btn {
-  width: 100%; padding: 11px; margin-top: 4px;
-  background: var(--accent); color: #06121d; font-weight: 700;
-  border: none; border-radius: 9px; font-size: 14px;
-  transition: background .15s, transform .05s;
+.toggles { display: flex; flex-direction: column; gap: 4px; }
+.toggle-row {
+  display: flex; align-items: center; gap: 11px;
+  padding: 9px 4px; cursor: pointer;
 }
-.primary-btn:hover:not(:disabled) { background: #5fcbfa; }
-.primary-btn:active:not(:disabled) { transform: translateY(1px); }
-.primary-btn:disabled { opacity: .45; cursor: not-allowed; }
-.primary-btn.recording { background: var(--danger); color: #2a0b0b; }
-.primary-btn.recording:hover { background: #fa8a8a; }
-.hint { color: var(--muted); font-size: 12px; margin: 10px 0 0; }
+.toggle-ic { color: var(--muted); display: grid; place-items: center; }
+.toggle-ic svg { width: 18px; height: 18px; }
+.toggle-text { font-size: 13.5px; }
+.switch { position: absolute; opacity: 0; width: 0; height: 0; }
+.switch-track {
+  margin-left: auto; flex: 0 0 auto;
+  width: 42px; height: 25px; border-radius: var(--pill);
+  background: rgba(255, 255, 255, 0.13); position: relative; transition: background 0.2s;
+}
+.switch-track::after {
+  content: ""; position: absolute; top: 2.5px; left: 2.5px;
+  width: 20px; height: 20px; border-radius: 50%;
+  background: #fff; transition: transform 0.2s;
+}
+.switch:checked + .switch-track { background: var(--primary); }
+.switch:checked + .switch-track::after { transform: translateX(17px); }
+.switch:focus-visible + .switch-track { box-shadow: 0 0 0 3px rgba(192, 193, 255, 0.3); }
+
+.cta {
+  width: 100%; margin-top: 6px;
+  display: flex; align-items: center; justify-content: center; gap: 9px;
+  padding: 14px; border: none; border-radius: var(--radius-md);
+  background: var(--primary); color: #10132e;
+  font-size: 14.5px; font-weight: 700; letter-spacing: -0.01em;
+  transition: filter 0.15s, transform 0.05s;
+}
+.cta svg { width: 18px; height: 18px; }
+.cta:hover:not(:disabled) { filter: brightness(1.06); }
+.cta:active:not(:disabled) { transform: translateY(1px); }
+.cta:disabled { opacity: 0.4; cursor: not-allowed; }
+.cta.recording { background: var(--coral); color: #350713; }
+.hint { color: var(--muted); font-size: 12px; margin: 12px 0 0; text-align: center; }
 
 /* ---------- live view ---------- */
-.live { display: flex; flex-direction: column; gap: 12px; min-height: 0; overflow-y: auto; }
-.tiles {
-  display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px;
+.live { display: flex; flex-direction: column; gap: 16px; min-height: 0; overflow-y: auto; padding-right: 2px; }
+
+/* hero */
+.hero { padding: 22px 26px; }
+.hero-head { display: flex; align-items: center; justify-content: space-between; }
+.hero-title { display: flex; align-items: center; gap: 8px; font-size: 12px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); }
+.hero-title svg { width: 17px; height: 17px; color: var(--primary); }
+.live-badge {
+  display: flex; align-items: center; gap: 6px;
+  padding: 4px 11px; border-radius: var(--pill);
+  background: rgba(255, 255, 255, 0.05); border: 1px solid var(--border);
+  font-size: 11px; color: var(--muted);
 }
-.tile {
-  background: var(--card); border: 1px solid var(--border);
-  border-radius: var(--radius); padding: 10px 12px;
-  display: flex; flex-direction: column; gap: 3px;
+.live-badge .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--primary); animation: pulse 1.8s ease-in-out infinite; }
+.hero-body { display: flex; align-items: flex-end; gap: 34px; margin-top: 14px; flex-wrap: wrap; }
+.hero-main { display: flex; align-items: baseline; gap: 10px; }
+.hero-num {
+  font-family: var(--font-mono); font-variant-numeric: tabular-nums;
+  font-size: 68px; font-weight: 600; line-height: 0.9; letter-spacing: -0.03em;
+  color: var(--text);
 }
-.tile-label { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: .4px; }
-.tile-val { font-size: 22px; font-weight: 700; font-variant-numeric: tabular-nums; }
-.layer-line {
-  font-size: 12px; color: var(--muted); font-family: ui-monospace, Menlo, monospace;
-  padding: 2px 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+.hero-unit { font-size: 13px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.1em; }
+.hero-subs { display: flex; gap: 30px; padding-bottom: 6px; }
+.substat { display: flex; flex-direction: column; gap: 3px; }
+.substat-label { font-size: 11px; color: var(--muted); letter-spacing: 0.04em; }
+.substat-val { font-family: var(--font-mono); font-variant-numeric: tabular-nums; font-size: 24px; font-weight: 500; }
+
+/* chips */
+.chips { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; }
+.chip {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: var(--radius-md); padding: 13px 14px;
+  display: flex; flex-direction: column; gap: 8px;
+  backdrop-filter: blur(20px);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+}
+.chip-label { font-size: 11px; color: var(--muted); display: flex; align-items: center; gap: 6px; }
+.chip-label::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--faint); flex: 0 0 auto; }
+.chip-val { font-family: var(--font-mono); font-variant-numeric: tabular-nums; font-size: 23px; font-weight: 500; }
+.chip[data-accent="good"] .chip-label::before { background: var(--good); }
+.chip[data-accent="warn"] .chip-label::before { background: var(--warn); }
+.chip[data-accent="jank"] .chip-label::before { background: var(--jank); }
+
+/* layer line */
+.layerbar {
+  font-family: var(--font-mono); font-size: 11.5px; color: var(--muted);
+  background: rgba(0, 0, 0, 0.18); border: 1px solid var(--hairline);
+  border-radius: var(--pill); padding: 9px 16px;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
 
-.chart-card {
-  background: var(--card); border: 1px solid var(--border);
-  border-radius: var(--radius); padding: 12px 14px 6px;
-}
-.chart-head { display: flex; align-items: baseline; gap: 10px; margin-bottom: 4px; }
-.chart-head h3 { font-size: 13px; }
-.chart-sub { font-size: 11px; color: var(--muted); }
-.chart { width: 100%; height: 190px; }
-.chart.hist { height: 170px; }
+/* charts */
+.chart-card { padding: 18px 20px 8px; }
+.chart-head { display: flex; align-items: baseline; gap: 10px; margin-bottom: 6px; }
+.chart-head h3 { font-size: 14px; letter-spacing: -0.01em; }
+.chart-sub { font-size: 11px; color: var(--muted); font-family: var(--font-mono); }
+.chart { width: 100%; height: 196px; }
+.chart.hist { height: 176px; }
 
 /* ---------- sessions ---------- */
-.session-list { display: flex; flex-direction: column; gap: 10px; }
+.session-list { display: flex; flex-direction: column; gap: 12px; }
 .empty { color: var(--muted); font-size: 13px; }
 .session-card {
-  background: var(--card); border: 1px solid var(--border);
-  border-radius: 9px; padding: 10px 12px;
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: var(--radius-md); padding: 14px;
+  backdrop-filter: blur(20px);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
 }
 .session-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
-.session-pkg { font-size: 12px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.session-fps { font-size: 12px; color: var(--accent); font-variant-numeric: tabular-nums; white-space: nowrap; }
-.session-meta { font-size: 11px; color: var(--muted); margin: 4px 0 8px; }
+.session-pkg { font-size: 12.5px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.session-fps { font-family: var(--font-mono); font-variant-numeric: tabular-nums; font-size: 15px; color: var(--primary); white-space: nowrap; }
+.session-meta { font-size: 11px; color: var(--muted); margin: 5px 0 11px; }
 .session-actions { display: flex; gap: 6px; }
 .session-actions button {
-  flex: 1; padding: 5px; font-size: 11px;
-  background: var(--bg-2); color: var(--text);
-  border: 1px solid var(--border); border-radius: 6px;
+  flex: 1; padding: 7px; font-size: 11px;
+  background: rgba(255, 255, 255, 0.04); color: var(--text);
+  border: 1px solid var(--border); border-radius: 10px;
+  transition: border-color 0.15s, color 0.15s;
 }
-.session-actions button:hover { border-color: var(--accent); }
-.session-actions button.danger:hover { border-color: var(--danger); color: var(--danger); }
+.session-actions button:hover { border-color: rgba(192, 193, 255, 0.5); color: var(--primary); }
+.session-actions button.danger:hover { border-color: rgba(255, 143, 163, 0.6); color: var(--coral); }
 
-/* ---------- uPlot theme tweaks ---------- */
-.u-legend { font-size: 11px; color: var(--muted); }
-.u-legend .u-marker { width: 10px; height: 10px; }
-.u-title { color: var(--text); }
+/* ---------- uPlot theming ---------- */
+.u-legend { font-size: 11px; color: var(--muted); font-family: var(--font-mono); }
+.u-legend .u-marker { width: 10px; height: 10px; border-radius: 2px; }
+.u-legend .u-value { color: var(--text); }
+.uplot .u-axis { color: var(--muted); }
 
 /* ---------- toast ---------- */
 .toast {
-  position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%) translateY(20px);
-  background: var(--bg-2); color: var(--text);
-  border: 1px solid var(--border); border-left: 3px solid var(--accent);
-  border-radius: 8px; padding: 10px 16px; font-size: 13px;
-  box-shadow: 0 8px 30px rgba(0,0,0,.35);
-  opacity: 0; pointer-events: none; transition: opacity .2s, transform .2s;
-  max-width: 60vw;
+  position: fixed; bottom: 20px; left: 50%; z-index: 50;
+  transform: translateX(-50%) translateY(20px);
+  background: rgba(19, 27, 46, 0.92); color: var(--text);
+  border: 1px solid var(--border); border-left: 3px solid var(--primary);
+  border-radius: 14px; padding: 11px 18px; font-size: 13px;
+  backdrop-filter: blur(20px);
+  opacity: 0; pointer-events: none; transition: opacity 0.2s, transform 0.2s;
+  max-width: 62vw;
 }
 .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
-.toast[data-kind="error"] { border-left-color: var(--danger); }
+.toast[data-kind="error"] { border-left-color: var(--coral); }
+
+@keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.25; } }
+
+/* scrollbars */
+.panel::-webkit-scrollbar, .live::-webkit-scrollbar { width: 8px; }
+.panel::-webkit-scrollbar-thumb, .live::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.08); border-radius: 8px;
+}
 </style>
-<style>html,body{overflow:auto}#app{height:auto;min-height:100vh}
-.preview-banner{background:#132033;color:#8494a8;font-size:12px;padding:6px 16px;
-border-bottom:1px solid #1f2b3e;text-align:center}
-.preview-banner b{color:#38bdf8}</style>
+<style>
+html,body{overflow:auto}
+#app{height:auto;min-height:100vh}
+.layout{height:auto}
+.live,.panel{overflow:visible}
+.preview-banner{position:relative;z-index:5;background:rgba(19,27,46,.7);color:#9aa2c4;
+font-size:12px;padding:7px 16px;text-align:center;backdrop-filter:blur(20px);
+border-bottom:1px solid rgba(255,255,255,.06)}
+.preview-banner b{color:#c0c1ff}
+</style>
 </head><body>
 <div class="preview-banner">Static UI preview · real styles &amp; uPlot charts · data mirrors a capture from <b>emulator-5554 · com.gpo.yoin</b></div>
 
     <div id="app">
+      <!-- background glow -->
+      <div class="bg-field">
+        <div class="blob blob-1"></div>
+        <div class="blob blob-2"></div>
+        <div class="blob blob-3"></div>
+      </div>
+
       <!-- ======================= Top bar ======================= -->
-      <header class="topbar">
+      <header class="topbar glass">
         <div class="brand">
-          <span class="brand-mark">◉</span>
-          <span class="brand-name">FrameScope</span>
-          <span class="brand-sub">SurfaceFlinger timestats profiler</span>
+          <span class="brand-mark">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h3l2.5 7 4-14L15 12h6"/></svg>
+          </span>
+          <span class="brand-text">
+            <span class="brand-name">FrameScope</span>
+            <span class="brand-sub">SurfaceFlinger timestats profiler</span>
+          </span>
         </div>
-        <div class="device-picker">
-          <select id="device-select" title="Connected devices">
-            <option value="">No device</option>
-          </select>
-          <button id="refresh-devices" class="icon-btn" title="Refresh device list">⟳</button>
-          <span id="device-status" class="status-dot" data-state="off" title="Device status"></span>
+        <div class="topbar-right">
+          <div class="select-wrap device-field">
+            <span class="lead"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="2" width="10" height="20" rx="2.5"/><path d="M11 18h2"/></svg></span>
+            <select id="device-select"><option value="">No device</option></select>
+            <span class="chev"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></span>
+          </div>
+          <button id="refresh-devices" class="icon-btn" title="Refresh device list">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36M21 3v6h-6"/></svg>
+          </button>
+          <div class="conn-pill"><span id="device-status" class="status-dot" data-state="off"></span><span>Device</span></div>
         </div>
       </header>
 
       <main class="layout">
-        <!-- ======================= Config panel ======================= -->
-        <aside class="panel config">
+        <!-- ======================= Config ======================= -->
+        <aside class="panel glass config">
           <h2 class="panel-title">Session</h2>
 
-          <label class="field">
-            <span>Target app (package)</span>
+          <div class="field">
+            <span class="field-label">Target app</span>
             <div class="row">
-              <select id="package-select"><option value="">—</option></select>
-              <button id="detect-foreground" class="ghost-btn" title="Use the app currently in the foreground">Foreground</button>
+              <div class="select-wrap grow">
+                <span class="lead"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2.5"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg></span>
+                <select id="package-select"><option value="">—</option></select>
+                <span class="chev"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></span>
+              </div>
+              <button id="detect-foreground" class="chip-btn" title="Use the app currently in the foreground">Foreground</button>
             </div>
-          </label>
+          </div>
 
-          <label class="field">
-            <span>Surface layer</span>
-            <select id="layer-mode">
-              <option value="auto">Auto (best game surface)</option>
-              <option value="package">Match package</option>
-              <option value="global">Whole display</option>
-            </select>
-          </label>
+          <div class="field">
+            <span class="field-label">Surface layer</span>
+            <div class="select-wrap">
+              <span class="lead"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2 2 7l10 5 10-5-10-5Z"/><path d="M2 17l10 5 10-5M2 12l10 5 10-5"/></svg></span>
+              <select id="layer-mode">
+                <option value="auto">Auto (best game surface)</option>
+                <option value="package">Match package</option>
+                <option value="global">Whole display</option>
+              </select>
+              <span class="chev"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></span>
+            </div>
+          </div>
 
-          <label class="field">
-            <span>Sample interval</span>
-            <select id="interval-select">
-              <option value="500">0.5 s</option>
-              <option value="1000" selected>1 s</option>
-              <option value="2000">2 s</option>
-            </select>
-          </label>
+          <div class="field">
+            <span class="field-label">Sample interval</span>
+            <div class="select-wrap">
+              <span class="lead"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span>
+              <select id="interval-select">
+                <option value="500">0.5 s</option>
+                <option value="1000" selected>1 s</option>
+                <option value="2000">2 s</option>
+              </select>
+              <span class="chev"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></span>
+            </div>
+          </div>
 
-          <fieldset class="field metrics-toggles">
-            <legend>Extended metrics</legend>
-            <label class="check"><input type="checkbox" id="m-cpu" checked /> CPU</label>
-            <label class="check"><input type="checkbox" id="m-mem" /> Memory (PSS)</label>
-            <label class="check"><input type="checkbox" id="m-temp" checked /> Temperature</label>
-            <label class="check"><input type="checkbox" id="m-power" checked /> Power (mA/V)</label>
-          </fieldset>
+          <div class="field">
+            <span class="field-label">Extended metrics</span>
+            <div class="toggles">
+              <label class="toggle-row">
+                <span class="toggle-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="7" width="10" height="10" rx="1.5"/><path d="M10 2v3M14 2v3M10 19v3M14 19v3M2 10h3M2 14h3M19 10h3M19 14h3"/></svg></span>
+                <span class="toggle-text">CPU</span>
+                <input type="checkbox" id="m-cpu" class="switch" checked /><span class="switch-track"></span>
+              </label>
+              <label class="toggle-row">
+                <span class="toggle-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="8" width="18" height="10" rx="2"/><path d="M7 8V5M12 8V5M17 8V5"/></svg></span>
+                <span class="toggle-text">Memory (PSS)</span>
+                <input type="checkbox" id="m-mem" class="switch" /><span class="switch-track"></span>
+              </label>
+              <label class="toggle-row">
+                <span class="toggle-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 14.76V5a2 2 0 0 0-4 0v9.76a4 4 0 1 0 4 0Z"/></svg></span>
+                <span class="toggle-text">Temperature</span>
+                <input type="checkbox" id="m-temp" class="switch" checked /><span class="switch-track"></span>
+              </label>
+              <label class="toggle-row">
+                <span class="toggle-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 4 14h7l-1 8 9-12h-7l1-8Z"/></svg></span>
+                <span class="toggle-text">Power (mA/V)</span>
+                <input type="checkbox" id="m-power" class="switch" checked /><span class="switch-track"></span>
+              </label>
+            </div>
+          </div>
 
-          <button id="toggle-capture" class="primary-btn" disabled>Start capture</button>
+          <button id="toggle-capture" class="cta" disabled>
+            <svg viewBox="0 0 24 24" fill="currentColor" stroke="none"><path d="M8 5v14l11-7z"/></svg>
+            <span class="cta-label">Start capture</span>
+          </button>
           <p id="capture-hint" class="hint">Select a device and app to begin.</p>
         </aside>
 
         <!-- ======================= Live view ======================= -->
         <section class="live">
-          <div class="tiles" id="tiles">
-            <div class="tile"><span class="tile-label">Avg FPS</span><span class="tile-val" id="t-avgfps">—</span></div>
-            <div class="tile"><span class="tile-label">P90 FPS</span><span class="tile-val" id="t-p90">—</span></div>
-            <div class="tile"><span class="tile-label">1% Low (P99)</span><span class="tile-val" id="t-p99">—</span></div>
-            <div class="tile"><span class="tile-label">Janky %</span><span class="tile-val" id="t-janky">—</span></div>
-            <div class="tile"><span class="tile-label">Jank &gt;84ms</span><span class="tile-val" id="t-jank">—</span></div>
-            <div class="tile"><span class="tile-label">BigJank &gt;125ms</span><span class="tile-val" id="t-bigjank">—</span></div>
-            <div class="tile"><span class="tile-label">Stutter %</span><span class="tile-val" id="t-stutter">—</span></div>
-            <div class="tile"><span class="tile-label">Dropped</span><span class="tile-val" id="t-dropped">—</span></div>
+          <div class="hero glass">
+            <div class="hero-head">
+              <span class="hero-title">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 14 8.5 9.5"/><path d="M4 18a9 9 0 1 1 16 0"/></svg>
+                Frame rate
+              </span>
+              <span class="live-badge"><span class="dot"></span>Live</span>
+            </div>
+            <div class="hero-body">
+              <div class="hero-main"><span class="hero-num" id="t-avgfps">—</span><span class="hero-unit">fps avg</span></div>
+              <div class="hero-subs">
+                <div class="substat"><span class="substat-label">P90</span><span class="substat-val" id="t-p90">—</span></div>
+                <div class="substat"><span class="substat-label">1% Low (P99)</span><span class="substat-val" id="t-p99">—</span></div>
+              </div>
+            </div>
           </div>
 
-          <div class="layer-line" id="layer-line">Idle — no layer selected.</div>
+          <div class="chips">
+            <div class="chip" data-accent="jank"><span class="chip-label">Janky %</span><span class="chip-val" id="t-janky">—</span></div>
+            <div class="chip" data-accent="warn"><span class="chip-label">Jank &gt;84ms</span><span class="chip-val" id="t-jank">—</span></div>
+            <div class="chip" data-accent="jank"><span class="chip-label">BigJank &gt;125ms</span><span class="chip-val" id="t-bigjank">—</span></div>
+            <div class="chip" data-accent="warn"><span class="chip-label">Stutter %</span><span class="chip-val" id="t-stutter">—</span></div>
+            <div class="chip" data-accent="good"><span class="chip-label">Dropped</span><span class="chip-val" id="t-dropped">—</span></div>
+          </div>
 
-          <div class="chart-card">
+          <div class="layerbar" id="layer-line">Idle — no layer selected.</div>
+
+          <div class="chart-card glass">
             <div class="chart-head"><h3>Frame rate</h3><span class="chart-sub">avg · P90 · 1% low</span></div>
             <div id="chart-fps" class="chart"></div>
           </div>
 
-          <div class="chart-card">
+          <div class="chart-card glass">
             <div class="chart-head"><h3>System</h3><span class="chart-sub" id="sys-sub">CPU · temp · power</span></div>
             <div id="chart-sys" class="chart"></div>
           </div>
 
-          <div class="chart-card">
+          <div class="chart-card glass">
             <div class="chart-head"><h3>Frame-time distribution</h3><span class="chart-sub">present-to-present, current window</span></div>
             <div id="chart-hist" class="chart hist"></div>
           </div>
         </section>
 
         <!-- ======================= Sessions ======================= -->
-        <aside class="panel sessions">
+        <aside class="panel glass sessions">
           <h2 class="panel-title">Sessions</h2>
           <div id="session-list" class="session-list"><p class="empty">No recorded sessions yet.</p></div>
         </aside>
@@ -298,53 +506,55 @@ var uPlot=function(){"use strict";const l="u-off",e="u-label",t="width",n="heigh
 </script>
 <script>
 const D = {"t": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59], "avg": [59.0, 59.7, 59.6, 58.5, 56.9, 55.9, 56.0, 56.9, 57.9, 58.2, 57.4, 56.3, 55.8, 56.4, 40.8, 42.2, 59.8, 59.4, 58.6, 58.2, 58.9, 60.4, 61.7, 62.2, 61.6, 60.5, 59.8, 60.1, 61.2, 62.1, 62.0, 60.9, 59.4, 41.4, 58.3, 59.1, 59.7, 59.5, 58.3, 56.8, 55.9, 47.0, 48.0, 58.0, 58.1, 57.3, 56.3, 55.8, 56.5, 57.9, 59.3, 59.8, 59.3, 58.5, 58.2, 59.0, 60.5, 61.8, 62.2, 61.5], "p90": [51.5, 51.5, 50.8, 49.5, 48.1, 47.5, 48.3, 50.0, 51.6, 52.1, 51.4, 49.9, 48.7, 48.5, 32.3, 33.3, 50.8, 50.7, 50.4, 50.8, 52.2, 54.2, 55.7, 56.0, 54.9, 53.1, 51.7, 51.4, 52.2, 53.2, 53.6, 53.1, 52.3, 34.9, 52.3, 53.0, 53.4, 52.5, 50.6, 48.4, 47.0, 38.0, 39.3, 49.8, 50.6, 50.6, 50.0, 49.8, 50.3, 51.3, 52.0, 51.7, 50.7, 49.5, 49.3, 50.5, 52.6, 54.7, 55.7, 55.4], "p99": [44.0, 44.7, 44.6, 43.5, 41.9, 40.9, 41.0, 41.9, 42.9, 43.2, 42.4, 41.3, 40.8, 41.4, 13.9, 15.3, 44.8, 44.4, 43.6, 43.2, 43.9, 45.4, 46.7, 47.2, 46.6, 45.5, 44.8, 45.1, 46.2, 47.1, 47.0, 45.9, 44.4, 14.5, 43.3, 44.1, 44.7, 44.5, 43.3, 41.8, 40.9, 25.7, 26.7, 43.0, 43.1, 42.3, 41.3, 40.8, 41.5, 42.9, 44.3, 44.8, 44.3, 43.5, 43.2, 44.0, 45.5, 46.8, 47.2, 46.5], "cpu": [38.0, 40.3, 42.4, 44.4, 46.0, 47.1, 47.8, 48.0, 47.6, 46.8, 45.5, 43.7, 41.7, 39.5, 51.2, 49.0, 32.9, 31.1, 29.6, 28.6, 28.1, 28.1, 28.6, 29.6, 31.1, 32.9, 35.0, 37.3, 39.6, 41.8, 43.8, 45.5, 46.8, 61.7, 48.0, 47.8, 47.1, 45.9, 44.3, 42.4, 40.2, 51.9, 49.7, 33.5, 31.6, 30.0, 28.9, 28.2, 28.0, 28.4, 29.2, 30.6, 32.3, 34.3, 36.5, 38.8, 41.1, 43.2, 45.0, 46.4], "temp": [34.0, 34.3, 34.7, 34.9, 35.0, 35.1, 35.1, 35.0, 34.8, 34.7, 34.6, 34.6, 34.7, 34.9, 35.2, 35.5, 35.8, 36.2, 36.5, 36.7, 36.8, 36.8, 36.8, 36.7, 36.5, 36.4, 36.4, 36.4, 36.5, 36.7, 37.0, 37.3, 37.7, 38.0, 38.3, 38.4, 38.5, 38.5, 38.5, 38.4, 38.2, 38.1, 38.1, 38.1, 38.3, 38.5, 38.8, 39.1, 39.5, 39.8, 40.0, 40.2, 40.3, 40.3, 40.2, 40.0, 39.9, 39.8, 39.8, 39.9], "hist": [{"ms": 0, "count": 0}, {"ms": 1, "count": 0}, {"ms": 2, "count": 0}, {"ms": 3, "count": 0}, {"ms": 4, "count": 0}, {"ms": 5, "count": 0}, {"ms": 6, "count": 0}, {"ms": 7, "count": 0}, {"ms": 8, "count": 0}, {"ms": 9, "count": 1}, {"ms": 10, "count": 1}, {"ms": 11, "count": 2}, {"ms": 12, "count": 2}, {"ms": 13, "count": 3}, {"ms": 14, "count": 6}, {"ms": 15, "count": 14}, {"ms": 16, "count": 180}, {"ms": 17, "count": 240}, {"ms": 18, "count": 90}, {"ms": 19, "count": 40}, {"ms": 20, "count": 26}, {"ms": 21, "count": 18}, {"ms": 22, "count": 14}, {"ms": 23, "count": 11}, {"ms": 24, "count": 9}, {"ms": 25, "count": 8}, {"ms": 26, "count": 7}, {"ms": 27, "count": 6}, {"ms": 28, "count": 5}, {"ms": 29, "count": 4}, {"ms": 30, "count": 4}, {"ms": 31, "count": 3}, {"ms": 32, "count": 3}, {"ms": 33, "count": 4}, {"ms": 34, "count": 2}, {"ms": 36, "count": 3}, {"ms": 38, "count": 2}, {"ms": 40, "count": 2}, {"ms": 42, "count": 1}, {"ms": 44, "count": 1}, {"ms": 46, "count": 1}, {"ms": 48, "count": 1}, {"ms": 50, "count": 1}, {"ms": 54, "count": 0}, {"ms": 58, "count": 1}, {"ms": 62, "count": 0}, {"ms": 66, "count": 1}, {"ms": 70, "count": 0}, {"ms": 74, "count": 1}, {"ms": 78, "count": 0}, {"ms": 82, "count": 0}, {"ms": 86, "count": 1}, {"ms": 90, "count": 0}, {"ms": 94, "count": 0}, {"ms": 98, "count": 0}, {"ms": 102, "count": 1}, {"ms": 125, "count": 0}, {"ms": 150, "count": 2}, {"ms": 200, "count": 1}, {"ms": 300, "count": 1}]};
-const C = {grid:"rgba(148,163,184,0.15)",axis:"#94a3b8",avg:"#38bdf8",p90:"#a78bfa",
-p99:"#f472b6",cpu:"#34d399",temp:"#fbbf24",bar:"#38bdf8"};
-const font="11px ui-monospace, Menlo, monospace";
+const C = {grid:"rgba(255,255,255,0.05)",axis:"#9aa2c4",avg:"#c0c1ff",p90:"#4edea3",
+p99:"#ff8fa3",cpu:"#4edea3",temp:"#f5c46b",bar:"#c0c1ff"};
+const font="11px ui-monospace, SFMono-Regular, Menlo, monospace";
 const W=id=>document.getElementById(id).clientWidth||900;
+function gf(hex){return u=>{const c=u.ctx,t=u.bbox.top||0,h=u.bbox.height||c.canvas.height||200;
+const g=c.createLinearGradient(0,t,0,t+h);
+g.addColorStop(0,hex+'4d');g.addColorStop(1,hex+'00');return g;};}
 function xAxis(){return {stroke:C.axis,grid:{stroke:C.grid,width:1},font,
 values:(u,s)=>s.map(v=>v+"s")};}
 function line(l,st,sc){return {label:l,stroke:st,width:2,scale:sc||"y",
 points:{show:false},value:(u,v)=>v==null?"—":v.toFixed(1)};}
-new uPlot({width:W('chart-fps'),height:190,
-padding:[8,12,0,8],legend:{show:true,live:true},scales:{x:{time:false}},
-series:[{},line("Avg",C.avg),line("P90",C.p90),line("1% Low",C.p99)],
+
+new uPlot({width:W('chart-fps'),height:196,padding:[10,14,0,8],
+legend:{show:true,live:true},scales:{x:{time:false}},
+series:[{},{...line("Avg",C.avg),width:2.5,fill:gf(C.avg)},
+line("P90",C.p90),line("1% Low",C.p99)],
 axes:[xAxis(),{stroke:C.axis,grid:{stroke:C.grid,width:1},font}]},
 [D.t,D.avg,D.p90,D.p99],document.getElementById('chart-fps'));
 
-new uPlot({width:W('chart-sys'),height:190,
-padding:[8,12,0,8],legend:{show:true,live:true},scales:{x:{time:false}},
-series:[{},line("CPU %",C.cpu,"cpu"),line("Temp °C",C.temp,"temp")],
+new uPlot({width:W('chart-sys'),height:196,padding:[10,14,0,8],
+legend:{show:true,live:true},scales:{x:{time:false}},
+series:[{},{...line("CPU %",C.cpu,"cpu"),fill:gf(C.cpu)},line("Temp °C",C.temp,"temp")],
 axes:[xAxis(),{scale:"cpu",stroke:C.cpu,grid:{stroke:C.grid,width:1},font},
 {scale:"temp",stroke:C.temp,side:1,grid:{show:false},font}]},
 [D.t,D.cpu,D.temp],document.getElementById('chart-sys'));
 
 const shown=D.hist.slice(0,58);
-const hchart=new uPlot({width:W('chart-hist'),height:170,
-padding:[8,12,0,8],legend:{show:false},cursor:{show:true},scales:{x:{time:false}},
-series:[{},{label:"frames",stroke:C.bar,fill:C.bar+"cc",
+new uPlot({width:W('chart-hist'),height:176,padding:[10,14,0,8],
+legend:{show:false},cursor:{show:true},scales:{x:{time:false}},
+series:[{},{label:"frames",stroke:C.bar,fill:gf(C.bar),
 paths:uPlot.paths.bars({size:[0.9,100]}),points:{show:false}}],
 axes:[{stroke:C.axis,grid:{show:false},font:"10px ui-monospace,monospace",rotate:-45,
 values:(u,s)=>s.map(i=>shown[i]?shown[i].ms+"ms":"")},
 {stroke:C.axis,grid:{stroke:C.grid,width:1},font}]},
 [shown.map((_,i)=>i),shown.map(b=>b.count)],document.getElementById('chart-hist'));
-void hchart;
 
-// tiles + readouts
 const T={'t-avgfps':'58.6','t-p90':'52.1','t-p99':'41.3','t-janky':'22.4%',
 't-jank':'7','t-bigjank':'2','t-stutter':'4.8%','t-dropped':'3'};
 for(const k in T)document.getElementById(k).textContent=T[k];
 document.getElementById('layer-line').textContent=
 'Layer: SurfaceView[com.gpo.yoin/com.gpo.yoin.MainActivity]@0(BLAST)#455';
 document.getElementById('sys-sub').textContent='CPU 47%  ·  Mem 217MB  ·  Temp 40.1°C  ·  Pwr 1820mW  ·  3.98V';
-// device + package selects
 const ds=document.getElementById('device-select');ds.innerHTML='<option>sdk gphone16k arm64 (emulator-5554)</option>';
 document.getElementById('device-status').dataset.state='on';
 const ps=document.getElementById('package-select');ps.innerHTML='<option>★ com.gpo.yoin</option>';
-const tb=document.getElementById('toggle-capture');tb.disabled=false;tb.textContent='Stop capture';tb.classList.add('recording');
-document.getElementById('capture-hint').textContent='Capturing… frames stream live below.';
 document.getElementById('m-mem').checked=true;
-// a recorded session card
+const tb=document.getElementById('toggle-capture');tb.disabled=false;tb.classList.add('recording');
+tb.innerHTML='<svg viewBox="0 0 24 24" fill="currentColor" stroke="none"><rect x="7" y="7" width="10" height="10" rx="2"/></svg><span class="cta-label">Stop capture</span>';
+document.getElementById('capture-hint').textContent='Capturing… frames stream live below.';
 document.getElementById('session-list').innerHTML=
 `<div class="session-card"><div class="session-head"><span class="session-pkg">com.gpo.yoin</span>
 <span class="session-fps">58.6 fps</span></div>
