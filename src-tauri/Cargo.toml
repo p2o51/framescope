@@ -1,0 +1,29 @@
+[package]
+name = "framescope"
+version = "0.1.0"
+description = "Android game frame-rate profiler built on SurfaceFlinger timestats"
+authors = ["FrameScope"]
+edition = "2021"
+rust-version = "1.77"
+
+# The `_lib` name keeps the desktop binary and the mobile shared-lib in sync.
+[lib]
+name = "framescope_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+tauri-plugin-dialog = "2"
+tauri-plugin-opener = "2"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+rusqlite = { version = "0.32", features = ["bundled"] }
+
+[profile.release]
+codegen-units = 1
+lto = true
+opt-level = "s"
+strip = true

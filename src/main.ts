@@ -1,0 +1,326 @@
+import "./styles.css";
+import { listen } from "@tauri-apps/api/event";
+import { save } from "@tauri-apps/plugin-dialog";
+import { Charts } from "./charts";
+import { api, type Sample, type SessionMeta, type StartConfig } from "./api";
+
+// ---------- element helpers ----------
+const $ = <T extends HTMLElement = HTMLElement>(id: string) =>
+  document.getElementById(id) as T;
+
+const deviceSel = $<HTMLSelectElement>("device-select");
+const packageSel = $<HTMLSelectElement>("package-select");
+const layerMode = $<HTMLSelectElement>("layer-mode");
+const intervalSel = $<HTMLSelectElement>("interval-select");
+const deviceStatus = $("device-status");
+const toggleBtn = $<HTMLButtonElement>("toggle-capture");
+const captureHint = $("capture-hint");
+const layerLine = $("layer-line");
+const sessionList = $("session-list");
+const toast = $("toast");
+
+let charts: Charts;
+let capturing = false;
+
+// ---------- toast ----------
+let toastTimer: number | undefined;
+function showToast(msg: string, kind: "info" | "error" = "info") {
+  toast.textContent = msg;
+  toast.dataset.kind = kind;
+  toast.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = window.setTimeout(() => toast.classList.remove("show"), 3200);
+}
+
+// ---------- tiles ----------
+const tile = (id: string, v: string) => ($(id).textContent = v);
+function clearTiles() {
+  ["t-avgfps", "t-p90", "t-p99", "t-janky", "t-jank", "t-bigjank", "t-stutter", "t-dropped"]
+    .forEach((id) => tile(id, "—"));
+}
+function updateTiles(s: Sample) {
+  if (s.frame) {
+    const f = s.frame;
+    tile("t-avgfps", f.avg_fps.toFixed(1));
+    tile("t-p90", f.fps_p90.toFixed(1));
+    tile("t-p99", f.fps_p99.toFixed(1));
+    tile("t-janky", f.timeline_total > 0 ? f.janky_pct.toFixed(1) + "%" : "—");
+    tile("t-jank", String(f.jank_count));
+    tile("t-bigjank", String(f.big_jank_count));
+    tile("t-stutter", f.stutter_pct.toFixed(1) + "%");
+    tile("t-dropped", String(f.dropped_frames));
+  }
+  const sysBits: string[] = [];
+  if (s.cpu_pct != null) sysBits.push(`CPU ${s.cpu_pct.toFixed(0)}%`);
+  if (s.mem_pss_mb != null) sysBits.push(`Mem ${s.mem_pss_mb.toFixed(0)}MB`);
+  if (s.temp_c != null) sysBits.push(`Temp ${s.temp_c.toFixed(1)}°C`);
+  if (s.power_mw != null) sysBits.push(`Pwr ${s.power_mw.toFixed(0)}mW`);
+  if (s.voltage_v != null) sysBits.push(`${s.voltage_v.toFixed(2)}V`);
+  $("sys-sub").textContent = sysBits.length ? sysBits.join("  ·  ") : "no system data";
+}
+
+// ---------- devices ----------
+async function refreshDevices() {
+  try {
+    const devices = await api.listDevices();
+    const prev = deviceSel.value;
+    deviceSel.innerHTML = "";
+    if (devices.length === 0) {
+      deviceSel.appendChild(new Option("No device", ""));
+    } else {
+      for (const d of devices) {
+        const label = `${d.model ?? d.serial} (${d.serial})${d.state !== "device" ? " · " + d.state : ""}`;
+        deviceSel.appendChild(new Option(label, d.serial));
+      }
+    }
+    if (devices.some((d) => d.serial === prev)) deviceSel.value = prev;
+    onDeviceChange();
+  } catch (e) {
+    showToast("adb error: " + e, "error");
+  }
+}
+
+function currentSerial(): string {
+  return deviceSel.value;
+}
+
+async function onDeviceChange() {
+  const serial = currentSerial();
+  deviceStatus.dataset.state = serial ? "on" : "off";
+  packageSel.innerHTML = '<option value="">—</option>';
+  if (!serial) {
+    updateReady();
+    return;
+  }
+  try {
+    const pkgs = await api.listPackages(serial);
+    for (const p of pkgs) {
+      const opt = new Option((p.foreground ? "★ " : "") + p.package, p.package);
+      packageSel.appendChild(opt);
+    }
+    const fg = pkgs.find((p) => p.foreground);
+    if (fg) packageSel.value = fg.package;
+  } catch (e) {
+    showToast("Could not list packages: " + e, "error");
+  }
+  updateReady();
+}
+
+async function detectForeground() {
+  const serial = currentSerial();
+  if (!serial) return;
+  try {
+    const pkg = await api.foregroundPackage(serial);
+    if (!pkg) return showToast("No foreground app detected", "error");
+    if (![...packageSel.options].some((o) => o.value === pkg))
+      packageSel.appendChild(new Option("★ " + pkg, pkg));
+    packageSel.value = pkg;
+    updateReady();
+    showToast("Foreground app: " + pkg);
+  } catch (e) {
+    showToast("" + e, "error");
+  }
+}
+
+function updateReady() {
+  const ready = !!currentSerial() && !!packageSel.value;
+  toggleBtn.disabled = !ready && !capturing;
+  if (!capturing)
+    captureHint.textContent = ready
+      ? "Ready to capture."
+      : "Select a device and app to begin.";
+}
+
+// ---------- capture ----------
+async function startCapture() {
+  const config: StartConfig = {
+    serial: currentSerial(),
+    package: packageSel.value,
+    layer_mode: layerMode.value,
+    interval_ms: parseInt(intervalSel.value, 10),
+    metrics: {
+      cpu: $<HTMLInputElement>("m-cpu").checked,
+      mem: $<HTMLInputElement>("m-mem").checked,
+      temp: $<HTMLInputElement>("m-temp").checked,
+      power: $<HTMLInputElement>("m-power").checked,
+    },
+  };
+  try {
+    charts.reset();
+    clearTiles();
+    await api.startCapture(config);
+    capturing = true;
+    toggleBtn.textContent = "Stop capture";
+    toggleBtn.classList.add("recording");
+    toggleBtn.disabled = false;
+    captureHint.textContent = "Capturing… frames stream live below.";
+    setConfigDisabled(true);
+  } catch (e) {
+    showToast("Failed to start: " + e, "error");
+  }
+}
+
+async function stopCapture() {
+  try {
+    await api.stopCapture();
+  } catch (e) {
+    showToast("" + e, "error");
+  }
+  finishCapture();
+}
+
+function finishCapture() {
+  capturing = false;
+  toggleBtn.textContent = "Start capture";
+  toggleBtn.classList.remove("recording");
+  setConfigDisabled(false);
+  updateReady();
+  loadSessions();
+}
+
+function setConfigDisabled(d: boolean) {
+  [deviceSel, packageSel, layerMode, intervalSel].forEach((e) => (e.disabled = d));
+  ["m-cpu", "m-mem", "m-temp", "m-power", "detect-foreground", "refresh-devices"].forEach(
+    (id) => (($(id) as HTMLInputElement | HTMLButtonElement).disabled = d),
+  );
+}
+
+// ---------- live sample handling ----------
+function onSample(s: Sample) {
+  const tSec = s.t_ms / 1000;
+  if (s.frame) {
+    charts.pushFrame(tSec, s.frame.avg_fps, s.frame.fps_p90, s.frame.fps_p99);
+    charts.setHistogram(s.frame.histogram);
+    layerLine.textContent = s.layer_name
+      ? `Layer: ${s.layer_name}`
+      : "No matching surface layer in this window.";
+  } else {
+    charts.pushFrame(tSec, null, null, null);
+    layerLine.textContent = "No frames for the selected app in this window.";
+  }
+  charts.pushSystem(s.cpu_pct, s.temp_c);
+  updateTiles(s);
+}
+
+// ---------- sessions ----------
+async function loadSessions() {
+  try {
+    const sessions = await api.listSessions();
+    renderSessions(sessions);
+  } catch (e) {
+    showToast("" + e, "error");
+  }
+}
+
+function fmtDate(sec: number): string {
+  return new Date(sec * 1000).toLocaleString();
+}
+
+function renderSessions(sessions: SessionMeta[]) {
+  if (sessions.length === 0) {
+    sessionList.innerHTML = '<p class="empty">No recorded sessions yet.</p>';
+    return;
+  }
+  sessionList.innerHTML = "";
+  for (const s of sessions) {
+    const card = document.createElement("div");
+    card.className = "session-card";
+    const dur = s.ended_at ? Math.round(s.ended_at - s.started_at) : null;
+    card.innerHTML = `
+      <div class="session-head">
+        <span class="session-pkg" title="${s.package}">${s.package}</span>
+        <span class="session-fps">${s.avg_fps != null ? s.avg_fps.toFixed(1) + " fps" : "—"}</span>
+      </div>
+      <div class="session-meta">
+        ${fmtDate(s.started_at)} · ${s.sample_count} samples${dur != null ? " · " + dur + "s" : ""}
+      </div>
+      <div class="session-actions">
+        <button data-act="view">View</button>
+        <button data-act="csv">Export CSV</button>
+        <button data-act="del" class="danger">Delete</button>
+      </div>`;
+    card.querySelector('[data-act="view"]')!.addEventListener("click", () => viewSession(s));
+    card.querySelector('[data-act="csv"]')!.addEventListener("click", () => exportSession(s));
+    card.querySelector('[data-act="del"]')!.addEventListener("click", () => deleteSession(s));
+    sessionList.appendChild(card);
+  }
+}
+
+async function viewSession(s: SessionMeta) {
+  if (capturing) return showToast("Stop capture first.", "error");
+  try {
+    const samples = await api.sessionSamples(s.id);
+    const t: number[] = [];
+    const avg: (number | null)[] = [];
+    const p90: (number | null)[] = [];
+    const p99: (number | null)[] = [];
+    const cpu: (number | null)[] = [];
+    const temp: (number | null)[] = [];
+    let lastHist: import("./api").HistBucket[] | null = null;
+    let last: Sample | null = null;
+    for (const sm of samples) {
+      t.push(sm.t_ms / 1000);
+      avg.push(sm.frame?.avg_fps ?? null);
+      p90.push(sm.frame?.fps_p90 ?? null);
+      p99.push(sm.frame?.fps_p99 ?? null);
+      cpu.push(sm.cpu_pct);
+      temp.push(sm.temp_c);
+      if (sm.frame?.histogram) lastHist = sm.frame.histogram;
+      last = sm;
+    }
+    charts.load(t, avg, p90, p99, cpu, temp, lastHist ?? []);
+    if (last) updateTiles(last);
+    layerLine.textContent = `Reviewing session #${s.id} — ${s.package}`;
+    showToast(`Loaded session #${s.id}`);
+  } catch (e) {
+    showToast("" + e, "error");
+  }
+}
+
+async function exportSession(s: SessionMeta) {
+  try {
+    const path = await save({
+      defaultPath: `framescope-session-${s.id}.csv`,
+      filters: [{ name: "CSV", extensions: ["csv"] }],
+    });
+    if (!path) return;
+    await api.exportSessionCsv(s.id, path);
+    showToast("Exported to " + path);
+  } catch (e) {
+    showToast("Export failed: " + e, "error");
+  }
+}
+
+async function deleteSession(s: SessionMeta) {
+  try {
+    await api.deleteSession(s.id);
+    loadSessions();
+  } catch (e) {
+    showToast("" + e, "error");
+  }
+}
+
+// ---------- wiring ----------
+function init() {
+  charts = new Charts($("chart-fps"), $("chart-sys"), $("chart-hist"));
+  $("refresh-devices").addEventListener("click", refreshDevices);
+  deviceSel.addEventListener("change", onDeviceChange);
+  packageSel.addEventListener("change", updateReady);
+  $("detect-foreground").addEventListener("click", detectForeground);
+  toggleBtn.addEventListener("click", () => (capturing ? stopCapture() : startCapture()));
+
+  listen<Sample>("sample", (e) => onSample(e.payload));
+  listen<string>("session-ended", () => {
+    showToast("Session saved.");
+    finishCapture();
+  });
+  listen<string>("capture-error", (e) => {
+    showToast("Capture error: " + e.payload, "error");
+    finishCapture();
+  });
+
+  refreshDevices();
+  loadSessions();
+}
+
+window.addEventListener("DOMContentLoaded", init);
