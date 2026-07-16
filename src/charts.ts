@@ -2,34 +2,19 @@ import uPlot from "uplot";
 import "uplot/dist/uPlot.min.css";
 import type { HistBucket } from "./api";
 
-// Palette (kept in sync with styles.css)
+// Line colours — muted, kept in sync with the .sw-* swatches in styles.css.
 const C = {
   grid: "rgba(255,255,255,0.05)",
   axis: "#8a92a6",
   avg: "#c0c1ff",
-  p90: "#5fd4a0",
-  p99: "#ef7d92",
-  cpu: "#5fd4a0",
-  temp: "#e2ad5c",
-  bar: "#c0c1ff",
+  p90: "#6fb89b",
+  p99: "#dd8e6a",
+  cpu: "#6fb89b",
+  temp: "#d3a45e",
+  bar: "#9b9de0",
 };
 
 const MONO = "'JetBrains Mono', ui-monospace, monospace";
-
-/** Vertical gradient fill (top → transparent) bound to a series colour. */
-function areaFill(hex: string): (u: uPlot) => CanvasGradient {
-  return (u: uPlot) => {
-    const { ctx } = u;
-    // uPlot calls the fill accessor once before bbox is populated ({}), so
-    // guard against undefined top/height to avoid a non-finite gradient.
-    const top = u.bbox.top || 0;
-    const height = u.bbox.height || ctx.canvas.height || 200;
-    const grad = ctx.createLinearGradient(0, top, 0, top + height);
-    grad.addColorStop(0, hex + "30");
-    grad.addColorStop(1, hex + "00");
-    return grad;
-  };
-}
 
 function baseAxes(): uPlot.Axis[] {
   const font = "11px " + MONO;
@@ -54,7 +39,7 @@ function makeChart(
     height: el.clientHeight || 200,
     padding: [8, 12, 0, 8],
     cursor: { drag: { x: true, y: false } },
-    legend: { show: true, live: true },
+    legend: { show: false },
     scales: { x: { time: false } },
     series,
     axes,
@@ -92,7 +77,7 @@ export class Charts {
       fpsEl,
       [
         {},
-        { ...line("Avg", C.avg), width: 2.5, fill: areaFill(C.avg) },
+        { ...line("Avg", C.avg), width: 2.25 },
         line("P90", C.p90),
         line("1% Low", C.p99),
       ],
@@ -166,10 +151,12 @@ export class Charts {
   }
 
   private observe(el: HTMLElement, chart: uPlot) {
-    const ro = new ResizeObserver(() => {
-      chart.setSize({ width: el.clientWidth, height: el.clientHeight });
-    });
-    ro.observe(el);
+    const fit = () => {
+      const w = el.clientWidth;
+      if (w) chart.setSize({ width: w, height: el.clientHeight || 196 });
+    };
+    new ResizeObserver(fit).observe(el);
+    requestAnimationFrame(fit);
   }
 
   reset() {

@@ -241,13 +241,23 @@ h1, h2, h3 { margin: 0; font-weight: 600; letter-spacing: -0.012em; }
 /* charts */
 .chart-card {
   background: var(--surface); border: 1px solid var(--border);
-  border-radius: var(--radius); padding: 16px 18px 8px;
+  border-radius: var(--radius); padding: 16px 18px 10px; overflow: hidden;
 }
-.chart-head { display: flex; align-items: baseline; gap: 10px; margin-bottom: 6px; }
+.chart-head { display: flex; align-items: center; gap: 13px; margin-bottom: 8px; }
 .chart-head h3 { font-size: 14px; }
 .chart-sub { font-size: 11px; color: var(--muted); font-family: var(--font-mono); }
-.chart { width: 100%; height: 196px; }
-.chart.hist { height: 176px; }
+#sys-sub { margin-left: auto; }
+.leg { display: inline-flex; align-items: center; gap: 14px; font-family: var(--font-mono); font-size: 11px; color: var(--muted); }
+.leg > span { display: inline-flex; align-items: center; gap: 6px; }
+.leg .sw { width: 8px; height: 3px; border-radius: 2px; display: inline-block; }
+/* swatch colours — keep in sync with the C palette in charts.ts */
+.sw-avg { background: #c0c1ff; }
+.sw-p90 { background: #6fb89b; }
+.sw-p99 { background: #dd8e6a; }
+.sw-cpu { background: #6fb89b; }
+.sw-temp { background: #d3a45e; }
+.chart { width: 100%; height: 194px; }
+.chart.hist { height: 172px; }
 
 /* ---------- sessions ---------- */
 .session-list { display: flex; flex-direction: column; gap: 11px; }
