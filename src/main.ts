@@ -2,7 +2,13 @@ import "./styles.css";
 import { listen } from "@tauri-apps/api/event";
 import { save } from "@tauri-apps/plugin-dialog";
 import { Charts } from "./charts";
-import { api, type Sample, type SessionMeta, type StartConfig } from "./api";
+import {
+  api,
+  type QrPairInfo,
+  type Sample,
+  type SessionMeta,
+  type StartConfig,
+} from "./api";
 
 // ---------- element helpers ----------
 const $ = <T extends HTMLElement = HTMLElement>(id: string) =>
@@ -306,7 +312,69 @@ async function deleteSession(s: SessionMeta) {
 // ---------- connect modal ----------
 function setupConnectModal() {
   const modal = $("connect-modal");
-  const close = () => (modal.hidden = true);
+
+  // ---- QR pairing ----
+  let qrTimer: number | undefined;
+  let qrDeadline = 0;
+  const qrBox = $("qr-box");
+  const qrStatus = $("qr-status");
+  const qrRegen = $("qr-regen");
+
+  const stopQr = () => {
+    if (qrTimer) clearInterval(qrTimer);
+    qrTimer = undefined;
+  };
+
+  async function startQr() {
+    stopQr();
+    qrRegen.hidden = true;
+    qrStatus.className = "qr-status";
+    qrStatus.textContent = "Generating code…";
+    qrBox.innerHTML = "";
+    let info: QrPairInfo;
+    try {
+      info = await api.qrPairInfo();
+    } catch (e) {
+      qrStatus.className = "qr-status err";
+      qrStatus.textContent = "" + e;
+      return;
+    }
+    qrBox.innerHTML = info.qr_svg;
+    qrStatus.textContent = "Waiting for the phone to scan…";
+    qrDeadline = Date.now() + 90_000;
+    qrTimer = window.setInterval(async () => {
+      if (Date.now() > qrDeadline) {
+        stopQr();
+        qrStatus.textContent = "Code expired.";
+        qrRegen.hidden = false;
+        return;
+      }
+      let st;
+      try {
+        st = await api.qrPairPoll(info.service, info.password);
+      } catch {
+        return; // transient; keep polling
+      }
+      if (st.state === "waiting") return;
+      stopQr();
+      if (st.state === "connected" || st.state === "paired") {
+        qrStatus.className = "qr-status ok";
+        qrStatus.textContent = st.message;
+        await refreshDevices();
+        showToast("Device paired");
+      } else {
+        qrStatus.className = "qr-status err";
+        qrStatus.textContent = st.message;
+        qrRegen.hidden = false;
+      }
+    }, 1600);
+  }
+  qrRegen.addEventListener("click", startQr);
+
+  const close = () => {
+    modal.hidden = true;
+    stopQr();
+  };
   $("open-connect").addEventListener("click", () => (modal.hidden = false));
   $("connect-close").addEventListener("click", close);
   modal.addEventListener("click", (e) => e.target === modal && close());
@@ -322,6 +390,8 @@ function setupConnectModal() {
       modal.querySelectorAll<HTMLElement>(".mpanel").forEach((p) => {
         p.hidden = p.dataset.panel !== tab.dataset.tab;
       });
+      if (tab.dataset.tab === "qr") startQr();
+      else stopQr();
     }),
   );
 

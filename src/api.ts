@@ -62,6 +62,18 @@ export interface StartConfig {
   metrics: MetricToggles;
 }
 
+export interface QrPairInfo {
+  service: string;
+  password: string;
+  qr_svg: string;
+}
+
+export interface QrPairStatus {
+  state: "waiting" | "paired" | "connected" | "error";
+  message: string;
+  serial: string | null;
+}
+
 export interface SessionMeta {
   id: number;
   name: string;
@@ -87,6 +99,9 @@ export const api = {
     invoke<string>("adb_pair", { hostport, code }),
   adbConnect: (hostport: string) =>
     invoke<string>("adb_connect", { hostport }),
+  qrPairInfo: () => invoke<QrPairInfo>("qr_pair_info"),
+  qrPairPoll: (service: string, password: string) =>
+    invoke<QrPairStatus>("qr_pair_poll", { service, password }),
   startCapture: (config: StartConfig) =>
     invoke<number>("start_capture", { config }),
   stopCapture: () => invoke<void>("stop_capture"),

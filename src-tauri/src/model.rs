@@ -76,6 +76,21 @@ pub struct StartConfig {
 }
 
 #[derive(Serialize, Clone, Debug)]
+pub struct QrPairInfo {
+    pub service: String,
+    pub password: String,
+    pub qr_svg: String,
+}
+
+#[derive(Serialize, Clone, Debug)]
+pub struct QrPairStatus {
+    /// "waiting" | "paired" | "connected" | "error"
+    pub state: String,
+    pub message: String,
+    pub serial: Option<String>,
+}
+
+#[derive(Serialize, Clone, Debug)]
 pub struct SessionMeta {
     pub id: i64,
     pub name: String,

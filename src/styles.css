@@ -335,6 +335,15 @@ h1, h2, h3 { margin: 0; font-weight: 600; letter-spacing: -0.012em; }
 .cta-sm:hover { filter: brightness(1.05); }
 .mresult { margin: 4px 0 0; padding: 10px 12px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-sm); font-family: var(--font-mono); font-size: 11.5px; color: var(--muted); white-space: pre-wrap; word-break: break-word; max-height: 110px; overflow: auto; }
 .mresult[hidden] { display: none; }
+.qr-wrap { display: flex; justify-content: center; margin: 6px 0 12px; }
+.qr-box { width: 208px; height: 208px; background: #fff; border-radius: 12px; padding: 12px; display: grid; place-items: center; }
+.qr-box svg { width: 100%; height: 100%; display: block; }
+.qr-status { text-align: center; font-size: 12.5px; color: var(--muted); font-family: var(--font-mono); margin: 0; }
+.qr-status.ok { color: var(--good); }
+.qr-status.err { color: var(--bad); }
+.cta-sm.ghost { display: block; margin: 12px auto 0; background: transparent; color: var(--muted); border: 1px solid var(--border); }
+.cta-sm.ghost:hover { border-color: var(--accent-2); color: var(--accent); filter: none; }
+.cta-sm.ghost[hidden] { display: none; }
 
 /* scrollbars */
 .panel::-webkit-scrollbar, .live::-webkit-scrollbar { width: 8px; }

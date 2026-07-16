@@ -119,6 +119,95 @@ pub fn connect(host_port: &str) -> Result<String, String> {
     run_adb_output(&["connect", host_port])
 }
 
+/// Parse `adb mdns services` into (instance, host:port) pairs for the given
+/// service type (e.g. `_adb-tls-pairing._tcp`).
+fn mdns_list(kind: &str) -> Vec<(String, String)> {
+    let out = run_adb_output(&["mdns", "services"]).unwrap_or_default();
+    out.lines()
+        .filter_map(|line| {
+            let t: Vec<&str> = line.split_whitespace().collect();
+            if t.len() >= 3 && t[1].contains(kind) {
+                Some((t[0].to_string(), t[t.len() - 1].to_string()))
+            } else {
+                None
+            }
+        })
+        .collect()
+}
+
+/// One polling step of QR pairing: look for the phone's pairing service, and
+/// when it appears, run `adb pair` with the QR password, then best-effort
+/// `adb connect`.
+pub fn qr_pair_poll(service: &str, password: &str) -> crate::model::QrPairStatus {
+    use crate::model::QrPairStatus;
+
+    let pairing = mdns_list("_adb-tls-pairing._tcp");
+    // Prefer the instance whose name matches the service we advertised.
+    let addr = pairing
+        .iter()
+        .find(|(inst, _)| inst.contains(service))
+        .or_else(|| pairing.first())
+        .map(|(_, a)| a.clone());
+
+    let addr = match addr {
+        Some(a) => a,
+        None => {
+            return QrPairStatus {
+                state: "waiting".into(),
+                message: "Waiting for the phone to scan the code…".into(),
+                serial: None,
+            }
+        }
+    };
+
+    let out = match pair(&addr, password) {
+        Ok(o) => o,
+        Err(e) => {
+            return QrPairStatus {
+                state: "error".into(),
+                message: e,
+                serial: None,
+            }
+        }
+    };
+    let low = out.to_lowercase();
+    if !(low.contains("successfully paired") || low.contains("paired to")) {
+        return QrPairStatus {
+            state: "error".into(),
+            message: out,
+            serial: None,
+        };
+    }
+
+    // Paired — give the phone a moment to advertise the connect service, then
+    // attach to the one that shares the pairing IP.
+    std::thread::sleep(std::time::Duration::from_millis(700));
+    let pair_ip = addr.split(':').next().unwrap_or("");
+    let connects = mdns_list("_adb-tls-connect._tcp");
+    let caddr = connects
+        .iter()
+        .find(|(_, a)| a.split(':').next() == Some(pair_ip))
+        .or_else(|| connects.first())
+        .map(|(_, a)| a.clone());
+
+    if let Some(caddr) = caddr {
+        if let Ok(c) = connect(&caddr) {
+            if c.to_lowercase().contains("connected") {
+                return QrPairStatus {
+                    state: "connected".into(),
+                    message: format!("Paired and connected — {caddr}"),
+                    serial: Some(caddr),
+                };
+            }
+        }
+    }
+    QrPairStatus {
+        state: "paired".into(),
+        message: "Paired. The device should appear in the list shortly.".into(),
+        serial: None,
+    }
+}
+
 /// `adb devices -l`
 pub fn list_devices() -> Result<Vec<DeviceInfo>, String> {
     let out = run_adb(&["devices", "-l"])?;

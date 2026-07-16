@@ -2,6 +2,7 @@ pub mod adb;
 mod commands;
 pub mod metrics;
 pub mod model;
+mod qr;
 mod sampler;
 mod session;
 pub mod timestats;
@@ -35,6 +36,8 @@ pub fn run() {
             commands::foreground_package,
             commands::adb_pair,
             commands::adb_connect,
+            commands::qr_pair_info,
+            commands::qr_pair_poll,
             commands::start_capture,
             commands::stop_capture,
             commands::list_sessions,

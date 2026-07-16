@@ -175,7 +175,8 @@
           </div>
           <div class="modal-tabs">
             <button class="mtab active" data-tab="usb">USB cable</button>
-            <button class="mtab" data-tab="wifi">Wireless</button>
+            <button class="mtab" data-tab="qr">QR code</button>
+            <button class="mtab" data-tab="wifi">Manual pair</button>
           </div>
 
           <div class="modal-body">
@@ -187,6 +188,15 @@
                 <li>Click <b>Refresh</b> — the device should appear in the picker above.</li>
               </ol>
               <button id="usb-refresh" class="cta-sm">Refresh devices</button>
+            </div>
+
+            <div class="mpanel" data-panel="qr" hidden>
+              <p class="mnote">Android 11+ · On the phone open <b>Developer options → Wireless debugging → Pair device with QR code</b>, then point the camera at this code. Same Wi-Fi as this computer.</p>
+              <div class="qr-wrap">
+                <div id="qr-box" class="qr-box"></div>
+              </div>
+              <p id="qr-status" class="qr-status">Generating code…</p>
+              <button id="qr-regen" class="cta-sm ghost" hidden>New code</button>
             </div>
 
             <div class="mpanel" data-panel="wifi" hidden>

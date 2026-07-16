@@ -39,6 +39,16 @@ pub fn adb_connect(hostport: String) -> Result<String, String> {
 }
 
 #[tauri::command]
+pub fn qr_pair_info() -> Result<crate::model::QrPairInfo, String> {
+    crate::qr::generate()
+}
+
+#[tauri::command]
+pub fn qr_pair_poll(service: String, password: String) -> crate::model::QrPairStatus {
+    adb::qr_pair_poll(&service, &password)
+}
+
+#[tauri::command]
 pub fn start_capture(
     app: AppHandle,
     state: State<AppState>,
