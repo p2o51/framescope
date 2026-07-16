@@ -258,6 +258,7 @@ async function viewSession(s: SessionMeta) {
     const temp: (number | null)[] = [];
     let lastHist: import("./api").HistBucket[] | null = null;
     let last: Sample | null = null;
+    let lastWithFrame: Sample | null = null;
     for (const sm of samples) {
       t.push(sm.t_ms / 1000);
       avg.push(sm.frame?.avg_fps ?? null);
@@ -266,10 +267,12 @@ async function viewSession(s: SessionMeta) {
       cpu.push(sm.cpu_pct);
       temp.push(sm.temp_c);
       if (sm.frame?.histogram) lastHist = sm.frame.histogram;
+      if (sm.frame) lastWithFrame = sm;
       last = sm;
     }
     charts.load(t, avg, p90, p99, cpu, temp, lastHist ?? []);
-    if (last) updateTiles(last);
+    clearTiles();
+    if (lastWithFrame ?? last) updateTiles(lastWithFrame ?? last!);
     layerLine.textContent = `Reviewing session #${s.id} — ${s.package}`;
     showToast(`Loaded session #${s.id}`);
   } catch (e) {
@@ -300,6 +303,67 @@ async function deleteSession(s: SessionMeta) {
   }
 }
 
+// ---------- connect modal ----------
+function setupConnectModal() {
+  const modal = $("connect-modal");
+  const close = () => (modal.hidden = true);
+  $("open-connect").addEventListener("click", () => (modal.hidden = false));
+  $("connect-close").addEventListener("click", close);
+  modal.addEventListener("click", (e) => e.target === modal && close());
+  document.addEventListener(
+    "keydown",
+    (e) => e.key === "Escape" && !modal.hidden && close(),
+  );
+
+  const tabs = modal.querySelectorAll<HTMLButtonElement>(".mtab");
+  tabs.forEach((tab) =>
+    tab.addEventListener("click", () => {
+      tabs.forEach((t) => t.classList.toggle("active", t === tab));
+      modal.querySelectorAll<HTMLElement>(".mpanel").forEach((p) => {
+        p.hidden = p.dataset.panel !== tab.dataset.tab;
+      });
+    }),
+  );
+
+  $("usb-refresh").addEventListener("click", async () => {
+    await refreshDevices();
+    showToast("Device list refreshed");
+  });
+
+  const result = $("connect-result");
+  const showResult = (msg: string) => {
+    result.hidden = false;
+    result.textContent = msg;
+  };
+
+  const runWith = async (btnId: string, fn: () => Promise<string>) => {
+    const btn = $<HTMLButtonElement>(btnId);
+    btn.disabled = true;
+    try {
+      showResult(await fn());
+      await refreshDevices();
+    } catch (e) {
+      showResult("" + e);
+    } finally {
+      btn.disabled = false;
+    }
+  };
+
+  $("pair-btn").addEventListener("click", () => {
+    const host = $<HTMLInputElement>("pair-host").value.trim();
+    const code = $<HTMLInputElement>("pair-code").value.trim();
+    if (!host || !code)
+      return showToast("Enter the pairing IP:port and code", "error");
+    runWith("pair-btn", () => api.adbPair(host, code));
+  });
+
+  $("conn-btn").addEventListener("click", () => {
+    const host = $<HTMLInputElement>("conn-host").value.trim();
+    if (!host) return showToast("Enter the device IP:port", "error");
+    runWith("conn-btn", () => api.adbConnect(host));
+  });
+}
+
 // ---------- wiring ----------
 function init() {
   charts = new Charts($("chart-fps"), $("chart-sys"), $("chart-hist"));
@@ -308,6 +372,7 @@ function init() {
   packageSel.addEventListener("change", updateReady);
   $("detect-foreground").addEventListener("click", detectForeground);
   toggleBtn.addEventListener("click", () => (capturing ? stopCapture() : startCapture()));
+  setupConnectModal();
 
   listen<Sample>("sample", (e) => onSample(e.payload));
   listen<string>("session-ended", () => {

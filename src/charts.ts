@@ -47,14 +47,17 @@ function makeChart(
   return new uPlot(opts, [[]], el);
 }
 
-/** Line series helper. */
+/** Line series helper. `spanGaps` bridges empty windows (e.g. frames that
+ * only render intermittently) and uPlot shows points adaptively when the
+ * data is sparse, so a single sample is still visible. */
 function line(label: string, stroke: string, scale = "y"): uPlot.Series {
   return {
     label,
     stroke,
     width: 2,
     scale,
-    points: { show: false },
+    spanGaps: true,
+    points: { size: 5 },
     value: (_u, v) => (v == null ? "—" : v.toFixed(1)),
   };
 }

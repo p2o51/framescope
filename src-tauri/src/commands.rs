@@ -29,6 +29,16 @@ pub fn foreground_package(serial: String) -> Result<Option<String>, String> {
 }
 
 #[tauri::command]
+pub fn adb_pair(hostport: String, code: String) -> Result<String, String> {
+    adb::pair(hostport.trim(), code.trim())
+}
+
+#[tauri::command]
+pub fn adb_connect(hostport: String) -> Result<String, String> {
+    adb::connect(hostport.trim())
+}
+
+#[tauri::command]
 pub fn start_capture(
     app: AppHandle,
     state: State<AppState>,

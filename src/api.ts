@@ -83,6 +83,10 @@ export const api = {
     invoke<PackageInfo[]>("list_packages", { serial }),
   foregroundPackage: (serial: string) =>
     invoke<string | null>("foreground_package", { serial }),
+  adbPair: (hostport: string, code: string) =>
+    invoke<string>("adb_pair", { hostport, code }),
+  adbConnect: (hostport: string) =>
+    invoke<string>("adb_connect", { hostport }),
   startCapture: (config: StartConfig) =>
     invoke<number>("start_capture", { config }),
   stopCapture: () => invoke<void>("stop_capture"),

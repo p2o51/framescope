@@ -33,6 +33,8 @@ pub fn run() {
             commands::list_devices,
             commands::list_packages,
             commands::foreground_package,
+            commands::adb_pair,
+            commands::adb_connect,
             commands::start_capture,
             commands::stop_capture,
             commands::list_sessions,

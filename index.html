@@ -24,6 +24,7 @@
             <select id="device-select"><option value="">No device</option></select>
             <span class="chev"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></span>
           </div>
+          <button id="open-connect" class="chip-btn" title="Connect a device over USB or wireless debugging">Connect</button>
           <button id="refresh-devices" class="icon-btn" title="Refresh device list">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36M21 3v6h-6"/></svg>
           </button>
@@ -162,6 +163,56 @@
           <div id="session-list" class="session-list"><p class="empty">No recorded sessions yet.</p></div>
         </aside>
       </main>
+
+      <!-- ======================= Connect modal ======================= -->
+      <div id="connect-modal" class="modal-backdrop" hidden>
+        <div class="modal">
+          <div class="modal-head">
+            <h3>Connect a device</h3>
+            <button id="connect-close" class="modal-x" aria-label="Close">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
+            </button>
+          </div>
+          <div class="modal-tabs">
+            <button class="mtab active" data-tab="usb">USB cable</button>
+            <button class="mtab" data-tab="wifi">Wireless</button>
+          </div>
+
+          <div class="modal-body">
+            <div class="mpanel" data-panel="usb">
+              <ol class="steps">
+                <li>On the phone, open <b>Settings → About phone</b> and tap <b>Build number</b> seven times to unlock Developer options.</li>
+                <li>Open <b>Settings → System → Developer options</b> and turn on <b>USB debugging</b>.</li>
+                <li>Plug the phone into this computer with a USB cable. On the phone, tap <b>Allow</b> when it asks to trust this computer (tick “Always allow”).</li>
+                <li>Click <b>Refresh</b> — the device should appear in the picker above.</li>
+              </ol>
+              <button id="usb-refresh" class="cta-sm">Refresh devices</button>
+            </div>
+
+            <div class="mpanel" data-panel="wifi" hidden>
+              <p class="mnote">Android 11+ · Put the phone on the <b>same Wi-Fi</b> as this computer, then open <b>Developer options → Wireless debugging</b> and turn it on.</p>
+              <div class="mstep">
+                <div class="mstep-t"><span class="mstep-n">1</span> Pair</div>
+                <p class="mnote">Tap <b>Pair device with pairing code</b>. Type the <b>IP:port</b> and the 6-digit code it shows.</p>
+                <div class="mrow">
+                  <input id="pair-host" class="minput" placeholder="192.168.1.20:37123" autocomplete="off" spellcheck="false" />
+                  <input id="pair-code" class="minput short" placeholder="123456" autocomplete="off" spellcheck="false" />
+                  <button id="pair-btn" class="cta-sm">Pair</button>
+                </div>
+              </div>
+              <div class="mstep">
+                <div class="mstep-t"><span class="mstep-n">2</span> Connect</div>
+                <p class="mnote">Use the <b>IP:port</b> from the main <b>Wireless debugging</b> screen (its port differs from the pairing port).</p>
+                <div class="mrow">
+                  <input id="conn-host" class="minput" placeholder="192.168.1.20:39555" autocomplete="off" spellcheck="false" />
+                  <button id="conn-btn" class="cta-sm">Connect</button>
+                </div>
+              </div>
+              <pre id="connect-result" class="mresult" hidden></pre>
+            </div>
+          </div>
+        </div>
+      </div>
 
       <div id="toast" class="toast"></div>
     </div>

@@ -77,9 +77,46 @@ fn run_adb(args: &[&str]) -> Result<String, String> {
     Ok(String::from_utf8_lossy(&out.stdout).to_string())
 }
 
+/// Like `run_adb`, but returns the combined stdout+stderr even when adb exits
+/// non-zero (e.g. `adb connect` prints "failed to connect …" and exits 1) so
+/// the message can be surfaced to the user.
+fn run_adb_output(args: &[&str]) -> Result<String, String> {
+    let path = adb_path();
+    let out = Command::new(&path).args(args).output().map_err(|e| {
+        format!("could not launch adb at {}: {e}", path.display())
+    })?;
+    let mut s = String::from_utf8_lossy(&out.stdout).trim().to_string();
+    let err = String::from_utf8_lossy(&out.stderr);
+    let err = err.trim();
+    if !err.is_empty() {
+        if !s.is_empty() {
+            s.push('\n');
+        }
+        s.push_str(err);
+    }
+    if s.is_empty() {
+        s = if out.status.success() {
+            "done".into()
+        } else {
+            "adb command failed".into()
+        };
+    }
+    Ok(s)
+}
+
 /// Run a shell command line on a specific device.
 pub fn shell(serial: &str, command: &str) -> Result<String, String> {
     run_adb(&["-s", serial, "shell", command])
+}
+
+/// `adb pair <host:port> <code>` — Android 11+ wireless-debug pairing.
+pub fn pair(host_port: &str, code: &str) -> Result<String, String> {
+    run_adb_output(&["pair", host_port, code])
+}
+
+/// `adb connect <host:port>` — attach a wireless device.
+pub fn connect(host_port: &str) -> Result<String, String> {
+    run_adb_output(&["connect", host_port])
 }
 
 /// `adb devices -l`
