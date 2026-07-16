@@ -86,8 +86,8 @@ fn run_loop(
     let start = Instant::now();
     let mut cpu_state = CpuState::new();
 
-    // Prime the CPU baseline so the first reported tick already has a delta.
-    if config.metrics.cpu {
+    // Prime the CPU/network baselines so the first reported tick has deltas.
+    if config.metrics.cpu || config.metrics.net {
         let _ = metrics::collect(&serial, &package, &config.metrics, &mut cpu_state);
     }
 
@@ -134,10 +134,22 @@ fn run_loop(
             current_ma: sys.current_ma,
             voltage_v: sys.voltage_v,
             power_mw: sys.power_mw,
+            cpu_freq_mhz: sys.cpu_freq_mhz,
+            cpu_norm_pct: sys.cpu_norm_pct,
+            gpu_pct: sys.gpu_pct,
+            gpu_freq_mhz: sys.gpu_freq_mhz,
+            batt_temp_c: sys.batt_temp_c,
+            batt_level: sys.batt_level,
+            net_rx_kbps: sys.net_rx_kbps,
+            net_tx_kbps: sys.net_tx_kbps,
         };
 
         if let Err(e) = session::insert_sample(&conn, session_id, &sample) {
+            // Surface persistence failures immediately — otherwise the live
+            // charts keep streaming while nothing is being recorded.
             eprintln!("framescope: sample insert failed: {e}");
+            let _ = app.emit("capture-error", format!("sample not saved: {e}"));
+            break;
         }
         let _ = app.emit("sample", &sample);
 

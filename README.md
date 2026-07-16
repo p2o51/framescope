@@ -17,31 +17,45 @@ only placeholder timestamps on Android 15/16, and `gfxinfo` has no data for
   one-click "use the foreground app".
 - **Automatic game-surface detection** — finds the busiest `SurfaceView`/`BLAST`
   layer for the selected package (or matches by package / whole display).
-- **Live frame metrics** — Avg FPS, P90 FPS, and **1% Low (P99)** derived from the
-  per-layer present-to-present histogram, updated every 0.5–2 s.
+- **Live frame metrics** — Avg FPS, **P50 / P90 / 1% Low (P99)**, **Var(FPS)**,
+  and the panel **refresh / render rate**, derived from the per-layer
+  present-to-present histogram, updated every 0.5–2 s.
 - **Jank, two ways** —
   - *Approximate* jank/big-jank/stutter from the frame-time histogram
     (`>84 ms` / `>125 ms` buckets), and
   - *Precise* **janky-frame %** straight from SurfaceFlinger's built-in
     FrameTimeline payload (`jankyFrames / totalTimelineFrames`, Android 12+).
 - **Frame-time distribution chart** — the native histogram PerfDog doesn't show.
-- **Extended system metrics (non-root)** — process CPU %, memory PSS,
-  temperature (thermalservice), and battery current/voltage/power.
-- **Session recording** — every capture is stored in SQLite; review past sessions
-  and **export to CSV**.
-- **Tiny footprint** — Tauri v2 shell, ~65 KB JS frontend, `uPlot` charts.
+- **Extended system metrics (non-root)** — process CPU % + per-cluster
+  **CPU frequency** and PerfDog-style **normalised CPU %**, **GPU busy/clock**
+  (Adreno/Mali sysfs where exposed; frequency-only on Tensor), memory PSS,
+  CPU temperature (thermalservice `TYPE_CPU`), battery temperature & level,
+  current/voltage/power, and device-wide **network throughput**.
+- **Session recording** — every capture is stored in SQLite; review past
+  sessions, **export CSV**, or generate a **self-contained HTML report**
+  (summary table, charts, energy in mWh — offline, print-friendly).
+- **Device connect built in** — USB-debugging walkthrough, Android 11+
+  **QR-code pairing**, and manual wireless pair/connect.
+- **Tiny footprint** — Tauri v2 shell, ~70 KB JS frontend, `uPlot` charts.
 
 ## Metric definitions
 
 | Metric | Source | Method |
 | --- | --- | --- |
 | **Avg FPS** | per-layer `averageFPS` | reported directly by SurfaceFlinger |
-| **P90 / 1% Low (P99) FPS** | `present2present` histogram | cumulative distribution → frame time at the 90th/99th percentile → `1000 / ms` ([Google's method](https://developer.android.com/games/optimize/framerate)) |
+| **P50 / P90 / 1% Low (P99)** | `present2present` histogram | cumulative distribution → frame time at the percentile → `1000 / ms` ([Google's method](https://developer.android.com/games/optimize/framerate)) |
+| **Var(FPS)** | window series | std-dev of per-window average FPS |
+| **Refresh / render rate** | `displayRefreshRate` / `renderRate` | reported per timeline group |
 | **Jank (approx)** | histogram | frames with interval `> 84 ms` (2 film frames) |
 | **BigJank (approx)** | histogram | frames with interval `> 125 ms` (3 film frames) |
 | **Stutter % (approx)** | histogram | long-frame time ÷ total frame time |
 | **Janky %** | FrameTimeline payload | `jankyFrames / totalTimelineFrames` |
 | **Dropped** | per-layer `droppedFrames` | reported directly |
+| **CPU % / freq / norm** | `/proc` + cpufreq `policy*` | jiffy delta; core-weighted cluster freq; `usage × cur/max` |
+| **GPU busy / clock** | kgsl / `gpu_busy` / devfreq | vendor sysfs, best-effort (freq-only on Tensor) |
+| **Battery temp / level** | `power_supply/battery` | `temp` (deci-°C) + `capacity` |
+| **Network ↓/↑** | `/proc/net/dev` | wlan+cellular byte-counter delta per window (device-wide) |
+| **Energy (report)** | power × time | ∫ power dt over the session, in mWh |
 
 > **Honest scope:** timestats gives *distributions*, not per-frame timelines, so
 > the `>84 ms`/`>125 ms` jank figures are approximations of PerfDog's
@@ -101,8 +115,8 @@ cd src-tauri && cargo test
 ## Roadmap
 
 - **v2:** Perfetto FrameTimeline as a second data source for exact per-frame Jank
-  and FTime curves; Pixel **ODPM** per-rail power (CPU/GPU/display); markers and an
-  HTML report exporter.
+  and FTime curves; Pixel **ODPM** per-rail power (CPU/GPU/display); session
+  markers/annotations.
 - Bundle `adb` as a Tauri sidecar so no SDK install is required.
 
 ## Fonts

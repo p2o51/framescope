@@ -205,6 +205,12 @@ h1, h2, h3 { margin: 0; font-weight: 600; letter-spacing: -0.012em; }
   font-size: 60px; font-weight: 500; line-height: 0.92; letter-spacing: -0.02em; color: var(--text);
 }
 .hero-unit { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.09em; }
+.hero-rate {
+  align-self: flex-start; margin-left: 6px;
+  font-family: var(--font-mono); font-size: 11px; color: var(--muted);
+  border: 1px solid var(--border); border-radius: 999px; padding: 3px 9px;
+}
+.hero-rate[hidden] { display: none; }
 .hero-subs { display: flex; gap: 34px; padding-bottom: 7px; }
 .substat { display: flex; flex-direction: column; gap: 4px; }
 .substat-label { font-size: 11px; color: var(--muted); }
@@ -248,6 +254,7 @@ h1, h2, h3 { margin: 0; font-weight: 600; letter-spacing: -0.012em; }
 .sw-p90 { background: #6fb89b; }
 .sw-p99 { background: #dd8e6a; }
 .sw-cpu { background: #6fb89b; }
+.sw-gpu { background: #9b9de0; }
 .sw-temp { background: #d3a45e; }
 .chart { width: 100%; height: 194px; }
 .chart.hist { height: 172px; }
@@ -437,7 +444,7 @@ font-family:"Google Sans Flex",sans-serif}
               <label class="toggle-row">
                 <span class="toggle-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="8" width="18" height="10" rx="2"/><path d="M7 8V5M12 8V5M17 8V5"/></svg></span>
                 <span class="toggle-text">Memory (PSS)</span>
-                <input type="checkbox" id="m-mem" class="switch" /><span class="switch-track"></span>
+                <input type="checkbox" id="m-mem" class="switch" checked /><span class="switch-track"></span>
               </label>
               <label class="toggle-row">
                 <span class="toggle-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 14.76V5a2 2 0 0 0-4 0v9.76a4 4 0 1 0 4 0Z"/></svg></span>
@@ -448,6 +455,11 @@ font-family:"Google Sans Flex",sans-serif}
                 <span class="toggle-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 4 14h7l-1 8 9-12h-7l1-8Z"/></svg></span>
                 <span class="toggle-text">Power (mA/V)</span>
                 <input type="checkbox" id="m-power" class="switch" checked /><span class="switch-track"></span>
+              </label>
+              <label class="toggle-row">
+                <span class="toggle-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 21V9M7 9l-4 4M7 9l4 4M17 3v12M17 15l-4-4M17 15l4-4"/></svg></span>
+                <span class="toggle-text">Network</span>
+                <input type="checkbox" id="m-net" class="switch" checked /><span class="switch-track"></span>
               </label>
             </div>
           </div>
@@ -460,10 +472,16 @@ font-family:"Google Sans Flex",sans-serif}
         <section class="live">
           <div class="hero">
             <div class="hero-body">
-              <div class="hero-main"><span class="hero-num" id="t-avgfps">—</span><span class="hero-unit">fps avg</span></div>
+              <div class="hero-main">
+                <span class="hero-num" id="t-avgfps">—</span>
+                <span class="hero-unit">fps avg</span>
+                <span class="hero-rate" id="t-hz" hidden>— Hz</span>
+              </div>
               <div class="hero-subs">
+                <div class="substat"><span class="substat-label">P50</span><span class="substat-val" id="t-p50">—</span></div>
                 <div class="substat"><span class="substat-label">P90</span><span class="substat-val" id="t-p90">—</span></div>
                 <div class="substat"><span class="substat-label">1% Low (P99)</span><span class="substat-val" id="t-p99">—</span></div>
+                <div class="substat"><span class="substat-label">Var(FPS)</span><span class="substat-val" id="t-var">—</span></div>
               </div>
             </div>
           </div>
@@ -495,6 +513,7 @@ font-family:"Google Sans Flex",sans-serif}
               <h3>System</h3>
               <span class="leg">
                 <span><i class="sw sw-cpu"></i>CPU %</span>
+                <span><i class="sw sw-gpu"></i>GPU %</span>
                 <span><i class="sw sw-temp"></i>Temp °C</span>
               </span>
               <span class="chart-sub" id="sys-sub">CPU · temp · power</span>
@@ -617,9 +636,11 @@ values:(u,s)=>s.map(i=>shown[i]?shown[i].ms+"ms":"")},
 {stroke:C.axis,grid:{stroke:C.grid,width:1},font}]},
 [shown.map((_,i)=>i),shown.map(b=>b.count)]);
 
-const T={'t-avgfps':'58.6','t-p90':'52.1','t-p99':'41.3','t-janky':'22.4%',
-'t-jank':'7','t-bigjank':'2','t-stutter':'4.8%','t-dropped':'3'};
-for(const k in T)document.getElementById(k).textContent=T[k];
+const T={'t-avgfps':'58.6','t-p50':'59.2','t-p90':'52.1','t-p99':'41.3','t-var':'6.3',
+'t-janky':'22.4%','t-jank':'7','t-bigjank':'2','t-stutter':'4.8%','t-dropped':'3'};
+for(const k in T){const el=document.getElementById(k);if(el)el.textContent=T[k];}
+const hz=document.getElementById('t-hz');if(hz){hz.hidden=false;hz.textContent='60 Hz';}
+const mn=document.getElementById('m-net');if(mn)mn.checked=true;
 document.getElementById('layer-line').textContent=
 'Layer: SurfaceView[com.gpo.yoin/com.gpo.yoin.MainActivity]@0(BLAST)#455';
 document.getElementById('sys-sub').textContent='CPU 47%  ·  Mem 217MB  ·  Temp 40.1°C  ·  Pwr 1820mW  ·  3.98V';

@@ -114,3 +114,10 @@ pub fn delete_session(state: State<AppState>, id: i64) -> Result<(), String> {
     let conn = session::open(&state.db_path)?;
     session::delete_session(&conn, id)
 }
+
+/// Write a frontend-generated document (e.g. the HTML session report) to a
+/// path the user picked in the save dialog.
+#[tauri::command]
+pub fn write_text_file(path: String, content: String) -> Result<(), String> {
+    std::fs::write(&path, content).map_err(|e| e.to_string())
+}

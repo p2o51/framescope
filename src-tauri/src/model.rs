@@ -42,6 +42,14 @@ pub struct FrameMetrics {
     pub janky_frames: u64,
     pub timeline_total: u64,
     pub janky_pct: f64,
+    /// Median FPS from the same cumulative-distribution method as P90/P99.
+    #[serde(default)]
+    pub fps_p50: f64,
+    /// Panel refresh rate / app render rate reported by SurfaceFlinger (Hz).
+    #[serde(default)]
+    pub display_refresh_hz: Option<f64>,
+    #[serde(default)]
+    pub render_hz: Option<f64>,
     pub histogram: Vec<HistBucket>,
 }
 
@@ -56,6 +64,26 @@ pub struct Sample {
     pub current_ma: Option<f64>,
     pub voltage_v: Option<f64>,
     pub power_mw: Option<f64>,
+    /// Core-count-weighted mean of per-cluster scaling_cur_freq (MHz).
+    #[serde(default)]
+    pub cpu_freq_mhz: Option<f64>,
+    /// PerfDog-style normalised CPU%: usage × (weighted cur/max frequency).
+    #[serde(default)]
+    pub cpu_norm_pct: Option<f64>,
+    /// GPU busy % (Adreno kgsl / Mali gpu_busy; unavailable on Tensor).
+    #[serde(default)]
+    pub gpu_pct: Option<f64>,
+    #[serde(default)]
+    pub gpu_freq_mhz: Option<f64>,
+    #[serde(default)]
+    pub batt_temp_c: Option<f64>,
+    #[serde(default)]
+    pub batt_level: Option<f64>,
+    /// Device-wide wlan/cellular throughput (KB/s), diffed per window.
+    #[serde(default)]
+    pub net_rx_kbps: Option<f64>,
+    #[serde(default)]
+    pub net_tx_kbps: Option<f64>,
 }
 
 #[derive(Deserialize, Clone, Debug)]
@@ -64,6 +92,12 @@ pub struct MetricToggles {
     pub mem: bool,
     pub temp: bool,
     pub power: bool,
+    #[serde(default = "default_true")]
+    pub net: bool,
+}
+
+fn default_true() -> bool {
+    true
 }
 
 #[derive(Deserialize, Clone, Debug)]

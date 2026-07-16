@@ -59,6 +59,28 @@ pub fn init_db(db_path: &PathBuf) -> Result<(), String> {
          CREATE INDEX IF NOT EXISTS idx_samples_session ON samples(session_id);",
     )
     .map_err(|e| e.to_string())?;
+
+    // v2 columns — ALTER in place so existing databases upgrade. Only the
+    // benign "duplicate column name" error is ignored; anything else (locked
+    // DB, I/O error) must propagate, otherwise every subsequent insert fails
+    // silently and the session records nothing.
+    for col in [
+        "cpu_freq_mhz REAL",
+        "cpu_norm REAL",
+        "gpu_pct REAL",
+        "gpu_freq_mhz REAL",
+        "batt_temp REAL",
+        "batt_level REAL",
+        "net_rx REAL",
+        "net_tx REAL",
+    ] {
+        if let Err(e) = conn.execute(&format!("ALTER TABLE samples ADD COLUMN {col}"), []) {
+            let msg = e.to_string();
+            if !msg.contains("duplicate column name") {
+                return Err(msg);
+            }
+        }
+    }
     Ok(())
 }
 
@@ -85,8 +107,11 @@ pub fn insert_sample(conn: &Connection, session_id: i64, s: &Sample) -> Result<(
     conn.execute(
         "INSERT INTO samples
            (session_id, t_ms, avg_fps, fps_p90, fps_p99, jank, big_jank, stutter,
-            janky_pct, dropped, cpu, mem, temp, current_ma, voltage, power, json)
-         VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11,?12,?13,?14,?15,?16,?17)",
+            janky_pct, dropped, cpu, mem, temp, current_ma, voltage, power,
+            cpu_freq_mhz, cpu_norm, gpu_pct, gpu_freq_mhz, batt_temp, batt_level,
+            net_rx, net_tx, json)
+         VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11,?12,?13,?14,?15,?16,
+                 ?17,?18,?19,?20,?21,?22,?23,?24,?25)",
         params![
             session_id,
             s.t_ms as i64,
@@ -104,6 +129,14 @@ pub fn insert_sample(conn: &Connection, session_id: i64, s: &Sample) -> Result<(
             s.current_ma,
             s.voltage_v,
             s.power_mw,
+            s.cpu_freq_mhz,
+            s.cpu_norm_pct,
+            s.gpu_pct,
+            s.gpu_freq_mhz,
+            s.batt_temp_c,
+            s.batt_level,
+            s.net_rx_kbps,
+            s.net_tx_kbps,
             json,
         ],
     )
@@ -183,13 +216,15 @@ pub fn export_csv(conn: &Connection, id: i64, path: &str) -> Result<(), String> 
     let mut stmt = conn
         .prepare(
             "SELECT t_ms, avg_fps, fps_p90, fps_p99, jank, big_jank, stutter, janky_pct,
-                    dropped, cpu, mem, temp, current_ma, voltage, power
+                    dropped, cpu, mem, temp, current_ma, voltage, power,
+                    cpu_freq_mhz, cpu_norm, gpu_pct, gpu_freq_mhz, batt_temp,
+                    batt_level, net_rx, net_tx
              FROM samples WHERE session_id = ?1 ORDER BY t_ms ASC",
         )
         .map_err(|e| e.to_string())?;
 
     let mut csv = String::from(
-        "t_ms,avg_fps,fps_p90,fps_p99,jank,big_jank,stutter_pct,janky_pct,dropped,cpu_pct,mem_pss_mb,temp_c,current_ma,voltage_v,power_mw\n",
+        "t_ms,avg_fps,fps_p90,fps_p99,jank,big_jank,stutter_pct,janky_pct,dropped,cpu_pct,mem_pss_mb,temp_c,current_ma,voltage_v,power_mw,cpu_freq_mhz,cpu_norm_pct,gpu_pct,gpu_freq_mhz,batt_temp_c,batt_level,net_rx_kbps,net_tx_kbps\n",
     );
     let mut rows = stmt.query(params![id]).map_err(|e| e.to_string())?;
     while let Some(r) = rows.next().map_err(|e| e.to_string())? {
@@ -207,8 +242,8 @@ pub fn export_csv(conn: &Connection, id: i64, path: &str) -> Result<(), String> 
                 .map(|v| format!("{v:.3}"))
                 .unwrap_or_default()
         };
-        let line = format!(
-            "{},{},{},{},{},{},{},{},{},{},{},{},{},{},{}\n",
+        let mut line = format!(
+            "{},{},{},{},{},{},{},{},{}",
             cell_i(0),
             cell_f(1),
             cell_f(2),
@@ -218,13 +253,12 @@ pub fn export_csv(conn: &Connection, id: i64, path: &str) -> Result<(), String> 
             cell_f(6),
             cell_f(7),
             cell_i(8),
-            cell_f(9),
-            cell_f(10),
-            cell_f(11),
-            cell_f(12),
-            cell_f(13),
-            cell_f(14),
         );
+        for i in 9..=22 {
+            line.push(',');
+            line.push_str(&cell_f(i));
+        }
+        line.push('\n');
         csv.push_str(&line);
     }
     std::fs::write(path, csv).map_err(|e| e.to_string())?;

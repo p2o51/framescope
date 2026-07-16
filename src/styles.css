@@ -212,6 +212,12 @@ h1, h2, h3 { margin: 0; font-weight: 600; letter-spacing: -0.012em; }
   font-size: 60px; font-weight: 500; line-height: 0.92; letter-spacing: -0.02em; color: var(--text);
 }
 .hero-unit { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.09em; }
+.hero-rate {
+  align-self: flex-start; margin-left: 6px;
+  font-family: var(--font-mono); font-size: 11px; color: var(--muted);
+  border: 1px solid var(--border); border-radius: 999px; padding: 3px 9px;
+}
+.hero-rate[hidden] { display: none; }
 .hero-subs { display: flex; gap: 34px; padding-bottom: 7px; }
 .substat { display: flex; flex-direction: column; gap: 4px; }
 .substat-label { font-size: 11px; color: var(--muted); }
@@ -255,6 +261,7 @@ h1, h2, h3 { margin: 0; font-weight: 600; letter-spacing: -0.012em; }
 .sw-p90 { background: #6fb89b; }
 .sw-p99 { background: #dd8e6a; }
 .sw-cpu { background: #6fb89b; }
+.sw-gpu { background: #9b9de0; }
 .sw-temp { background: #d3a45e; }
 .chart { width: 100%; height: 194px; }
 .chart.hist { height: 172px; }

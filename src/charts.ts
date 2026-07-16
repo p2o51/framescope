@@ -10,6 +10,7 @@ const C = {
   p90: "#6fb89b",
   p99: "#dd8e6a",
   cpu: "#6fb89b",
+  gpu: "#9b9de0",
   temp: "#d3a45e",
   bar: "#9b9de0",
 };
@@ -73,6 +74,7 @@ export class Charts {
   private p90: (number | null)[] = [];
   private p99: (number | null)[] = [];
   private cpu: (number | null)[] = [];
+  private gpu: (number | null)[] = [];
   private temp: (number | null)[] = [];
 
   constructor(fpsEl: HTMLElement, sysEl: HTMLElement, histEl: HTMLElement) {
@@ -95,6 +97,7 @@ export class Charts {
       [
         {},
         line("CPU %", C.cpu, "cpu"),
+        line("GPU %", C.gpu, "cpu"),
         line("Temp °C", C.temp, "temp"),
       ],
       [
@@ -168,9 +171,10 @@ export class Charts {
     this.p90 = [];
     this.p99 = [];
     this.cpu = [];
+    this.gpu = [];
     this.temp = [];
     this.fps.setData([[], [], [], []]);
-    this.sys.setData([[], [], []]);
+    this.sys.setData([[], [], [], []]);
     this.hist.setData([[], []]);
   }
 
@@ -181,6 +185,7 @@ export class Charts {
     p90: (number | null)[],
     p99: (number | null)[],
     cpu: (number | null)[],
+    gpu: (number | null)[],
     temp: (number | null)[],
     hist: HistBucket[],
   ) {
@@ -189,9 +194,10 @@ export class Charts {
     this.p90 = p90;
     this.p99 = p99;
     this.cpu = cpu;
+    this.gpu = gpu;
     this.temp = temp;
     this.fps.setData([this.t, this.avg, this.p90, this.p99]);
-    this.sys.setData([this.t, this.cpu, this.temp]);
+    this.sys.setData([this.t, this.cpu, this.gpu, this.temp]);
     this.setHistogram(hist);
   }
 
@@ -208,17 +214,19 @@ export class Charts {
     this.fps.setData([this.t, this.avg, this.p90, this.p99]);
     // keep the sys x-axis aligned even if a system value is missing
     while (this.cpu.length < this.t.length) this.cpu.push(null);
+    while (this.gpu.length < this.t.length) this.gpu.push(null);
     while (this.temp.length < this.t.length) this.temp.push(null);
-    this.sys.setData([this.t, this.cpu, this.temp]);
+    this.sys.setData([this.t, this.cpu, this.gpu, this.temp]);
   }
 
-  pushSystem(cpu: number | null, temp: number | null) {
+  pushSystem(cpu: number | null, gpu: number | null, temp: number | null) {
     // align to the latest frame timestamp bucket
     const i = this.t.length - 1;
     if (i < 0) return;
     this.cpu[i] = cpu;
+    this.gpu[i] = gpu;
     this.temp[i] = temp;
-    this.sys.setData([this.t, this.cpu, this.temp]);
+    this.sys.setData([this.t, this.cpu, this.gpu, this.temp]);
   }
 
   setHistogram(buckets: HistBucket[]) {

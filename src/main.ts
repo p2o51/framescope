@@ -40,14 +40,29 @@ function showToast(msg: string, kind: "info" | "error" = "info") {
 
 // ---------- tiles ----------
 const tile = (id: string, v: string) => ($(id).textContent = v);
-function clearTiles() {
-  ["t-avgfps", "t-p90", "t-p99", "t-janky", "t-jank", "t-bigjank", "t-stutter", "t-dropped"]
-    .forEach((id) => tile(id, "—"));
+
+/** Running FPS series for the Var(FPS) stat (reset per capture/view). */
+let fpsSeries: number[] = [];
+function fpsStdDev(): number | null {
+  if (fpsSeries.length < 2) return null;
+  const mean = fpsSeries.reduce((a, b) => a + b, 0) / fpsSeries.length;
+  const varsum = fpsSeries.reduce((a, b) => a + (b - mean) ** 2, 0);
+  return Math.sqrt(varsum / fpsSeries.length);
 }
+
+function clearTiles() {
+  ["t-avgfps", "t-p50", "t-p90", "t-p99", "t-var", "t-janky", "t-jank", "t-bigjank", "t-stutter", "t-dropped"]
+    .forEach((id) => tile(id, "—"));
+  $("t-hz").hidden = true;
+  fpsSeries = [];
+}
+
 function updateTiles(s: Sample) {
   if (s.frame) {
     const f = s.frame;
     tile("t-avgfps", f.avg_fps.toFixed(1));
+    // 0 means "recorded before P50 existed", not a real median
+    tile("t-p50", f.fps_p50 > 0 ? f.fps_p50.toFixed(1) : "—");
     tile("t-p90", f.fps_p90.toFixed(1));
     tile("t-p99", f.fps_p99.toFixed(1));
     tile("t-janky", f.timeline_total > 0 ? f.janky_pct.toFixed(1) + "%" : "—");
@@ -55,13 +70,30 @@ function updateTiles(s: Sample) {
     tile("t-bigjank", String(f.big_jank_count));
     tile("t-stutter", f.stutter_pct.toFixed(1) + "%");
     tile("t-dropped", String(f.dropped_frames));
+    const hz = f.render_hz ?? f.display_refresh_hz;
+    if (hz != null && hz > 0) {
+      const hzEl = $("t-hz");
+      hzEl.hidden = false;
+      hzEl.textContent =
+        f.display_refresh_hz != null && f.render_hz != null && f.display_refresh_hz !== f.render_hz
+          ? `${f.render_hz.toFixed(0)} / ${f.display_refresh_hz.toFixed(0)} Hz`
+          : `${hz.toFixed(0)} Hz`;
+    }
   }
+  const sd = fpsStdDev();
+  tile("t-var", sd != null ? sd.toFixed(1) : "—");
+
   const sysBits: string[] = [];
   if (s.cpu_pct != null) sysBits.push(`CPU ${s.cpu_pct.toFixed(0)}%`);
+  if (s.cpu_freq_mhz != null) sysBits.push(`${(s.cpu_freq_mhz / 1000).toFixed(2)}GHz`);
+  if (s.gpu_pct != null) sysBits.push(`GPU ${s.gpu_pct.toFixed(0)}%`);
+  else if (s.gpu_freq_mhz != null) sysBits.push(`GPU ${s.gpu_freq_mhz.toFixed(0)}MHz`);
   if (s.mem_pss_mb != null) sysBits.push(`Mem ${s.mem_pss_mb.toFixed(0)}MB`);
   if (s.temp_c != null) sysBits.push(`Temp ${s.temp_c.toFixed(1)}°C`);
+  if (s.batt_temp_c != null) sysBits.push(`Batt ${s.batt_temp_c.toFixed(1)}°C`);
   if (s.power_mw != null) sysBits.push(`Pwr ${s.power_mw.toFixed(0)}mW`);
-  if (s.voltage_v != null) sysBits.push(`${s.voltage_v.toFixed(2)}V`);
+  if (s.net_rx_kbps != null || s.net_tx_kbps != null)
+    sysBits.push(`Net ↓${(s.net_rx_kbps ?? 0).toFixed(0)} ↑${(s.net_tx_kbps ?? 0).toFixed(0)}KB/s`);
   $("sys-sub").textContent = sysBits.length ? sysBits.join("  ·  ") : "no system data";
 }
 
@@ -149,6 +181,7 @@ async function startCapture() {
       mem: $<HTMLInputElement>("m-mem").checked,
       temp: $<HTMLInputElement>("m-temp").checked,
       power: $<HTMLInputElement>("m-power").checked,
+      net: $<HTMLInputElement>("m-net").checked,
     },
   };
   try {
@@ -186,7 +219,7 @@ function finishCapture() {
 
 function setConfigDisabled(d: boolean) {
   [deviceSel, packageSel, layerMode, intervalSel].forEach((e) => (e.disabled = d));
-  ["m-cpu", "m-mem", "m-temp", "m-power", "detect-foreground", "refresh-devices"].forEach(
+  ["m-cpu", "m-mem", "m-temp", "m-power", "m-net", "detect-foreground", "refresh-devices"].forEach(
     (id) => (($(id) as HTMLInputElement | HTMLButtonElement).disabled = d),
   );
 }
@@ -197,6 +230,7 @@ function onSample(s: Sample) {
   if (s.frame) {
     charts.pushFrame(tSec, s.frame.avg_fps, s.frame.fps_p90, s.frame.fps_p99);
     charts.setHistogram(s.frame.histogram);
+    fpsSeries.push(s.frame.avg_fps);
     layerLine.textContent = s.layer_name
       ? `Layer: ${s.layer_name}`
       : "No matching surface layer in this window.";
@@ -204,7 +238,7 @@ function onSample(s: Sample) {
     charts.pushFrame(tSec, null, null, null);
     layerLine.textContent = "No frames for the selected app in this window.";
   }
-  charts.pushSystem(s.cpu_pct, s.temp_c);
+  charts.pushSystem(s.cpu_pct, s.gpu_pct, s.temp_c);
   updateTiles(s);
 }
 
@@ -242,11 +276,13 @@ function renderSessions(sessions: SessionMeta[]) {
       </div>
       <div class="session-actions">
         <button data-act="view">View</button>
-        <button data-act="csv">Export CSV</button>
+        <button data-act="csv">CSV</button>
+        <button data-act="report">Report</button>
         <button data-act="del" class="danger">Delete</button>
       </div>`;
     card.querySelector('[data-act="view"]')!.addEventListener("click", () => viewSession(s));
     card.querySelector('[data-act="csv"]')!.addEventListener("click", () => exportSession(s));
+    card.querySelector('[data-act="report"]')!.addEventListener("click", () => exportReport(s));
     card.querySelector('[data-act="del"]')!.addEventListener("click", () => deleteSession(s));
     sessionList.appendChild(card);
   }
@@ -261,6 +297,7 @@ async function viewSession(s: SessionMeta) {
     const p90: (number | null)[] = [];
     const p99: (number | null)[] = [];
     const cpu: (number | null)[] = [];
+    const gpu: (number | null)[] = [];
     const temp: (number | null)[] = [];
     let lastHist: import("./api").HistBucket[] | null = null;
     let last: Sample | null = null;
@@ -271,18 +308,40 @@ async function viewSession(s: SessionMeta) {
       p90.push(sm.frame?.fps_p90 ?? null);
       p99.push(sm.frame?.fps_p99 ?? null);
       cpu.push(sm.cpu_pct);
+      gpu.push(sm.gpu_pct);
       temp.push(sm.temp_c);
       if (sm.frame?.histogram) lastHist = sm.frame.histogram;
       if (sm.frame) lastWithFrame = sm;
       last = sm;
     }
-    charts.load(t, avg, p90, p99, cpu, temp, lastHist ?? []);
+    charts.load(t, avg, p90, p99, cpu, gpu, temp, lastHist ?? []);
     clearTiles();
+    fpsSeries = samples
+      .filter((x) => x.frame)
+      .map((x) => x.frame!.avg_fps);
     if (lastWithFrame ?? last) updateTiles(lastWithFrame ?? last!);
     layerLine.textContent = `Reviewing session #${s.id} — ${s.package}`;
     showToast(`Loaded session #${s.id}`);
   } catch (e) {
     showToast("" + e, "error");
+  }
+}
+
+async function exportReport(s: SessionMeta) {
+  try {
+    const samples = await api.sessionSamples(s.id);
+    if (!samples.length) return showToast("Session has no samples.", "error");
+    const { buildReport } = await import("./report");
+    const html = buildReport(s, samples);
+    const path = await save({
+      defaultPath: `framescope-report-${s.id}.html`,
+      filters: [{ name: "HTML report", extensions: ["html"] }],
+    });
+    if (!path) return;
+    await api.writeTextFile(path, html);
+    showToast("Report saved to " + path);
+  } catch (e) {
+    showToast("Report failed: " + e, "error");
   }
 }
 

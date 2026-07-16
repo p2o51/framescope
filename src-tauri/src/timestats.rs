@@ -83,6 +83,10 @@ pub struct LayerStats {
     pub present2present: Histogram,
     pub timeline_total: u64,
     pub janky_frames: u64,
+    /// From the `displayRefreshRate = N fps` / `renderRate = N fps` lines
+    /// heading this layer's timeline group.
+    pub display_refresh_hz: Option<f64>,
+    pub render_hz: Option<f64>,
 }
 
 #[derive(Clone, Debug, Default)]
@@ -91,6 +95,8 @@ pub struct Parsed {
     pub global_timeline_total: u64,
     pub global_janky_frames: u64,
     pub global_present: Option<Histogram>,
+    pub global_refresh_hz: Option<f64>,
+    pub global_render_hz: Option<f64>,
 }
 
 // ---- small field helpers ----
@@ -172,6 +178,16 @@ pub fn parse(dump: &str) -> Parsed {
                     got_jank = true;
                 }
             }
+            if out.global_refresh_hz.is_none() {
+                if let Some(v) = field_f64(t, "displayRefreshRate") {
+                    out.global_refresh_hz = Some(v);
+                }
+            }
+            if out.global_render_hz.is_none() {
+                if let Some(v) = field_f64(t, "renderRate") {
+                    out.global_render_hz = Some(v);
+                }
+            }
             if t.starts_with("presentToPresent histogram is as below:") && i + 1 < global_end {
                 out.global_present = Some(parse_histogram(lines[i + 1]));
             }
@@ -196,13 +212,29 @@ pub fn parse(dump: &str) -> Parsed {
                 .map(|x| x.trim().to_string())
                 .unwrap_or_default();
 
-            // uid appears a couple of lines *before* layerName
+            // uid and the refresh/render-rate group header appear a few lines
+            // *before* layerName
             let mut uid = None;
-            for b in 1..=4usize {
-                if s >= b {
-                    if let Some(v) = field_i64(lines[s - b].trim(), "uid") {
+            let mut refresh_hz = None;
+            let mut render_hz = None;
+            for b in 1..=8usize {
+                if s < b {
+                    break;
+                }
+                let prev = lines[s - b].trim();
+                if uid.is_none() {
+                    if let Some(v) = field_i64(prev, "uid") {
                         uid = Some(v);
-                        break;
+                    }
+                }
+                if refresh_hz.is_none() {
+                    if let Some(v) = field_f64(prev, "displayRefreshRate") {
+                        refresh_hz = Some(v);
+                    }
+                }
+                if render_hz.is_none() {
+                    if let Some(v) = field_f64(prev, "renderRate") {
+                        render_hz = Some(v);
                     }
                 }
             }
@@ -262,6 +294,8 @@ pub fn parse(dump: &str) -> Parsed {
                 present2present: present,
                 timeline_total: tl_total,
                 janky_frames: janky,
+                display_refresh_hz: refresh_hz,
+                render_hz,
             });
         }
     }
@@ -331,6 +365,8 @@ pub fn metrics_from_layer(l: &LayerStats) -> FrameMetrics {
         &l.present2present,
         l.timeline_total,
         l.janky_frames,
+        l.display_refresh_hz,
+        l.render_hz,
     )
 }
 
@@ -349,9 +385,12 @@ pub fn metrics_from_global(p: &Parsed) -> Option<FrameMetrics> {
         hist,
         p.global_timeline_total,
         p.global_janky_frames,
+        p.global_refresh_hz,
+        p.global_render_hz,
     ))
 }
 
+#[allow(clippy::too_many_arguments)]
 fn metrics_from_parts(
     avg_fps: f64,
     total_frames: u64,
@@ -359,9 +398,13 @@ fn metrics_from_parts(
     hist: &Histogram,
     timeline_total: u64,
     janky_frames: u64,
+    display_refresh_hz: Option<f64>,
+    render_hz: Option<f64>,
 ) -> FrameMetrics {
+    let ft_p50 = hist.percentile_ms(0.50);
     let ft_p90 = hist.percentile_ms(0.90);
     let ft_p99 = hist.percentile_ms(0.99);
+    let fps_p50 = if ft_p50 > 0.0 { 1000.0 / ft_p50 } else { 0.0 };
     let fps_p90 = if ft_p90 > 0.0 { 1000.0 / ft_p90 } else { 0.0 };
     let fps_p99 = if ft_p99 > 0.0 { 1000.0 / ft_p99 } else { 0.0 };
     let total_time = hist.weighted_time_ms(0);
@@ -390,6 +433,9 @@ fn metrics_from_parts(
         janky_frames,
         timeline_total,
         janky_pct,
+        fps_p50,
+        display_refresh_hz,
+        render_hz,
         histogram: hist.buckets.clone(),
     }
 }
@@ -445,6 +491,9 @@ latch2present histogram is as below:
         assert!((l.average_fps - 58.5).abs() < 1e-6);
         // present2present total = 250+30+15+3+1+1 = 300
         assert_eq!(l.present2present.total(), 300);
+        // refresh/render rates from the group header above layerName
+        assert_eq!(l.display_refresh_hz, Some(60.0));
+        assert_eq!(l.render_hz, Some(60.0));
     }
 
     #[test]
@@ -456,6 +505,10 @@ latch2present histogram is as below:
         assert_eq!(m.big_jank_count, 2);
         assert!(m.janky_pct > 19.9 && m.janky_pct < 20.1); // 60/300
         assert!(m.fps_p99 > 0.0 && m.fps_p99 <= m.fps_p90);
+        // median bucket is 16ms -> 62.5 fps, and P50 >= P90 >= P99
+        assert!((m.fps_p50 - 62.5).abs() < 1e-6);
+        assert!(m.fps_p50 >= m.fps_p90 && m.fps_p90 >= m.fps_p99);
+        assert_eq!(m.display_refresh_hz, Some(60.0));
     }
 
     #[test]

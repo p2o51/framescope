@@ -82,19 +82,22 @@ fn main() {
         None => println!("\n(no layer matched package {pkg:?})"),
     }
 
-    // Extended metrics: two reads so CPU has a delta.
-    let toggles = MetricToggles { cpu: true, mem: true, temp: true, power: true };
+    // Extended metrics: two reads so CPU/network have deltas.
+    let toggles = MetricToggles { cpu: true, mem: true, temp: true, power: true, net: true };
     let mut cpu_state = CpuState::new();
     let _ = metrics::collect(serial, &pkg, &toggles, &mut cpu_state);
-    thread::sleep(Duration::from_millis(600));
+    thread::sleep(Duration::from_millis(800));
     let s = metrics::collect(serial, &pkg, &toggles, &mut cpu_state);
     println!("\n-- extended metrics --");
     println!("  CPU %    : {:?}", s.cpu_pct.map(round1));
+    println!("  CPU freq : {:?} MHz (norm {:?}%)", s.cpu_freq_mhz.map(round1), s.cpu_norm_pct.map(round1));
+    println!("  GPU      : {:?} % @ {:?} MHz", s.gpu_pct.map(round1), s.gpu_freq_mhz.map(round1));
     println!("  Mem PSS  : {:?} MB", s.mem_pss_mb.map(round1));
-    println!("  Temp     : {:?} °C", s.temp_c.map(round1));
+    println!("  Temp     : {:?} °C (batt {:?} °C, level {:?}%)", s.temp_c.map(round1), s.batt_temp_c.map(round1), s.batt_level.map(round1));
     println!("  Current  : {:?} mA", s.current_ma.map(round1));
     println!("  Voltage  : {:?} V", s.voltage_v.map(round1));
     println!("  Power    : {:?} mW", s.power_mw.map(round1));
+    println!("  Net      : ↓{:?} ↑{:?} KB/s", s.net_rx_kbps.map(round1), s.net_tx_kbps.map(round1));
 
     adb::shell(serial, "dumpsys SurfaceFlinger --timestats -disable").unwrap();
     println!("\ntimestats disabled. probe done.");

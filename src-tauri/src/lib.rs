@@ -44,6 +44,7 @@ pub fn run() {
             commands::session_samples,
             commands::export_session_csv,
             commands::delete_session,
+            commands::write_text_file,
         ])
         .run(tauri::generate_context!())
         .expect("error while running FrameScope");

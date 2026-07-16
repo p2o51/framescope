@@ -32,6 +32,9 @@ export interface FrameMetrics {
   janky_frames: number;
   timeline_total: number;
   janky_pct: number;
+  fps_p50: number;
+  display_refresh_hz: number | null;
+  render_hz: number | null;
   histogram: HistBucket[];
 }
 
@@ -45,6 +48,14 @@ export interface Sample {
   current_ma: number | null;
   voltage_v: number | null;
   power_mw: number | null;
+  cpu_freq_mhz: number | null;
+  cpu_norm_pct: number | null;
+  gpu_pct: number | null;
+  gpu_freq_mhz: number | null;
+  batt_temp_c: number | null;
+  batt_level: number | null;
+  net_rx_kbps: number | null;
+  net_tx_kbps: number | null;
 }
 
 export interface MetricToggles {
@@ -52,6 +63,7 @@ export interface MetricToggles {
   mem: boolean;
   temp: boolean;
   power: boolean;
+  net: boolean;
 }
 
 export interface StartConfig {
@@ -111,4 +123,6 @@ export const api = {
   exportSessionCsv: (id: number, path: string) =>
     invoke<void>("export_session_csv", { id, path }),
   deleteSession: (id: number) => invoke<void>("delete_session", { id }),
+  writeTextFile: (path: string, content: string) =>
+    invoke<void>("write_text_file", { path, content }),
 };
