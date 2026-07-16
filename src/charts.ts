@@ -5,15 +5,16 @@ import type { HistBucket } from "./api";
 // Palette (kept in sync with styles.css)
 const C = {
   grid: "rgba(255,255,255,0.05)",
-  axis: "#9aa2c4",
+  axis: "#8a92a6",
   avg: "#c0c1ff",
-  p90: "#4edea3",
-  p99: "#ff8fa3",
-  cpu: "#4edea3",
-  temp: "#f5c46b",
+  p90: "#5fd4a0",
+  p99: "#ef7d92",
+  cpu: "#5fd4a0",
+  temp: "#e2ad5c",
   bar: "#c0c1ff",
-  barTail: "#ff8fa3",
 };
+
+const MONO = "'JetBrains Mono', ui-monospace, monospace";
 
 /** Vertical gradient fill (top → transparent) bound to a series colour. */
 function areaFill(hex: string): (u: uPlot) => CanvasGradient {
@@ -24,14 +25,14 @@ function areaFill(hex: string): (u: uPlot) => CanvasGradient {
     const top = u.bbox.top || 0;
     const height = u.bbox.height || ctx.canvas.height || 200;
     const grad = ctx.createLinearGradient(0, top, 0, top + height);
-    grad.addColorStop(0, hex + "4d");
+    grad.addColorStop(0, hex + "30");
     grad.addColorStop(1, hex + "00");
     return grad;
   };
 }
 
 function baseAxes(): uPlot.Axis[] {
-  const font = "11px ui-monospace, SFMono-Regular, Menlo, monospace";
+  const font = "11px " + MONO;
   return [
     {
       stroke: C.axis,
@@ -97,7 +98,7 @@ export class Charts {
       ],
       [
         ...baseAxes(),
-        { stroke: C.axis, grid: { stroke: C.grid, width: 1 }, font: "11px ui-monospace, monospace" },
+        { stroke: C.axis, grid: { stroke: C.grid, width: 1 }, font: "11px " + MONO },
       ],
     );
 
@@ -105,13 +106,13 @@ export class Charts {
       sysEl,
       [
         {},
-        { ...line("CPU %", C.cpu, "cpu"), fill: areaFill(C.cpu) },
+        line("CPU %", C.cpu, "cpu"),
         line("Temp °C", C.temp, "temp"),
       ],
       [
         ...baseAxes(),
-        { scale: "cpu", stroke: C.cpu, grid: { stroke: C.grid, width: 1 }, font: "11px ui-monospace, monospace" },
-        { scale: "temp", stroke: C.temp, side: 1, grid: { show: false }, font: "11px ui-monospace, monospace" },
+        { scale: "cpu", stroke: C.cpu, grid: { stroke: C.grid, width: 1 }, font: "11px " + MONO },
+        { scale: "temp", stroke: C.temp, side: 1, grid: { show: false }, font: "11px " + MONO },
       ],
     );
     // Register the extra scales referenced by the series above.
@@ -130,8 +131,8 @@ export class Charts {
           {
             label: "frames",
             stroke: C.bar,
-            fill: areaFill(C.bar),
-            paths: uPlot.paths.bars!({ size: [0.9, 100] }),
+            fill: C.bar + "33",
+            paths: uPlot.paths.bars!({ size: [0.86, 100] }),
             points: { show: false },
           },
         ],
@@ -139,7 +140,7 @@ export class Charts {
           {
             stroke: C.axis,
             grid: { show: false },
-            font: "10px ui-monospace, monospace",
+            font: "10px " + MONO,
             // x holds bucket index; label with the ms value we stash on the chart
             values: (u, splits) =>
               splits.map((i) => {
@@ -151,7 +152,7 @@ export class Charts {
           {
             stroke: C.axis,
             grid: { stroke: C.grid, width: 1 },
-            font: "11px ui-monospace, monospace",
+            font: "11px " + MONO,
           },
         ],
       },

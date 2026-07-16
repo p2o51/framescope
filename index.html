@@ -7,15 +7,8 @@
   </head>
   <body>
     <div id="app">
-      <!-- background glow -->
-      <div class="bg-field">
-        <div class="blob blob-1"></div>
-        <div class="blob blob-2"></div>
-        <div class="blob blob-3"></div>
-      </div>
-
       <!-- ======================= Top bar ======================= -->
-      <header class="topbar glass">
+      <header class="topbar">
         <div class="brand">
           <span class="brand-mark">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h3l2.5 7 4-14L15 12h6"/></svg>
@@ -40,7 +33,7 @@
 
       <main class="layout">
         <!-- ======================= Config ======================= -->
-        <aside class="panel glass config">
+        <aside class="panel config">
           <h2 class="panel-title">Session</h2>
 
           <div class="field">
@@ -107,23 +100,13 @@
             </div>
           </div>
 
-          <button id="toggle-capture" class="cta" disabled>
-            <svg viewBox="0 0 24 24" fill="currentColor" stroke="none"><path d="M8 5v14l11-7z"/></svg>
-            <span class="cta-label">Start capture</span>
-          </button>
+          <button id="toggle-capture" class="cta" disabled>Start capture</button>
           <p id="capture-hint" class="hint">Select a device and app to begin.</p>
         </aside>
 
         <!-- ======================= Live view ======================= -->
         <section class="live">
-          <div class="hero glass">
-            <div class="hero-head">
-              <span class="hero-title">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 14 8.5 9.5"/><path d="M4 18a9 9 0 1 1 16 0"/></svg>
-                Frame rate
-              </span>
-              <span class="live-badge"><span class="dot"></span>Live</span>
-            </div>
+          <div class="hero">
             <div class="hero-body">
               <div class="hero-main"><span class="hero-num" id="t-avgfps">—</span><span class="hero-unit">fps avg</span></div>
               <div class="hero-subs">
@@ -134,33 +117,33 @@
           </div>
 
           <div class="chips">
-            <div class="chip" data-accent="jank"><span class="chip-label">Janky %</span><span class="chip-val" id="t-janky">—</span></div>
-            <div class="chip" data-accent="warn"><span class="chip-label">Jank &gt;84ms</span><span class="chip-val" id="t-jank">—</span></div>
-            <div class="chip" data-accent="jank"><span class="chip-label">BigJank &gt;125ms</span><span class="chip-val" id="t-bigjank">—</span></div>
-            <div class="chip" data-accent="warn"><span class="chip-label">Stutter %</span><span class="chip-val" id="t-stutter">—</span></div>
-            <div class="chip" data-accent="good"><span class="chip-label">Dropped</span><span class="chip-val" id="t-dropped">—</span></div>
+            <div class="chip"><span class="chip-label">Janky %</span><span class="chip-val" id="t-janky">—</span></div>
+            <div class="chip"><span class="chip-label">Jank &gt;84ms</span><span class="chip-val" id="t-jank">—</span></div>
+            <div class="chip"><span class="chip-label">BigJank &gt;125ms</span><span class="chip-val" id="t-bigjank">—</span></div>
+            <div class="chip"><span class="chip-label">Stutter %</span><span class="chip-val" id="t-stutter">—</span></div>
+            <div class="chip"><span class="chip-label">Dropped</span><span class="chip-val" id="t-dropped">—</span></div>
           </div>
 
           <div class="layerbar" id="layer-line">Idle — no layer selected.</div>
 
-          <div class="chart-card glass">
+          <div class="chart-card">
             <div class="chart-head"><h3>Frame rate</h3><span class="chart-sub">avg · P90 · 1% low</span></div>
             <div id="chart-fps" class="chart"></div>
           </div>
 
-          <div class="chart-card glass">
+          <div class="chart-card">
             <div class="chart-head"><h3>System</h3><span class="chart-sub" id="sys-sub">CPU · temp · power</span></div>
             <div id="chart-sys" class="chart"></div>
           </div>
 
-          <div class="chart-card glass">
+          <div class="chart-card">
             <div class="chart-head"><h3>Frame-time distribution</h3><span class="chart-sub">present-to-present, current window</span></div>
             <div id="chart-hist" class="chart hist"></div>
           </div>
         </section>
 
         <!-- ======================= Sessions ======================= -->
-        <aside class="panel glass sessions">
+        <aside class="panel sessions">
           <h2 class="panel-title">Sessions</h2>
           <div id="session-list" class="session-list"><p class="empty">No recorded sessions yet.</p></div>
         </aside>

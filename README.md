@@ -105,9 +105,17 @@ cd src-tauri && cargo test
   HTML report exporter.
 - Bundle `adb` as a Tauri sidecar so no SDK install is required.
 
+## Fonts
+
+The UI self-hosts two variable fonts (latin subset, bundled in
+`src/fonts/`, no network at runtime), both under the SIL Open Font License:
+
+- **Google Sans Flex** — interface text
+- **JetBrains Mono** — all numerals and data
+
 ## License
 
-MIT — see [LICENSE](LICENSE).
+MIT — see [LICENSE](LICENSE). Bundled fonts are OFL-licensed (see above).
 
 ## Acknowledgements
 
